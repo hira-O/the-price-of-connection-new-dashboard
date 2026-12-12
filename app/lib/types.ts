@@ -1,19 +1,38 @@
-export type Kpi = { label: string; value: string; note?: string; tone?: "pakistan" };
 export type Design = { category: string; what: string; why: string; how: string };
-export type Visual = { id: string; area: string; title: string; subtitle: string; source: string; design?: Design };
-export type Action = { title: string; text: string };
-export type Page = {
-  id: string; n: number; tab: string; label?: string; question: string; headline: string; takeaway?: string;
-  kpis: Kpi[]; visuals: Visual[]; actions?: Action[];
+export type Visual = { id: string; title: string; subtitle: string; source: string; size?: "xs" | "sm" | "md" | "lg"; design?: Design };
+export type Stat = { value: string; label: string; def?: string; tone?: "pakistan" };
+export type Detail = { title: string; body?: string[]; figure?: Visual };
+export type Note = { kind: "caution" | "info"; text: string };
+export type Section = {
+  id: string; title: string; lede?: string; layout: "wide" | "split" | "stack"; visuals: Visual[]; finding?: string;
+  note?: Note; details?: Detail[]; extra?: Visual[]; table?: string;
 };
+export type Chapter = {
+  id: string; n: number; tab: string; title: string; question: string; filters?: boolean; stats: Stat[]; sections: Section[];
+  takeaway: string; next: { id: string; label: string };
+};
+export type Overview = {
+  kicker: string; question: string; lede: string; stats: Stat[];
+  chapters: { id: string; n: number; title: string; line: string }[]; link: string;
+};
+export type Conclusion = {
+  id: string; tab: string; title: string; visual: Visual; findings: { n: number; title: string; value: string; text: string }[];
+  limits: string[]; message: string;
+};
+export type Technique = { name: string; variables: string; why: string; result: string; figure?: Visual };
 export type Methods = {
-  id: string; n: number; tab: string; question: string; headline: string; takeaway: string;
-  pipeline: { step: string; text: string; where: string }[];
+  id: string; tab: string; title: string; question: string;
+  stages: { n: number; title: string; summary: string; details?: string[]; techniques?: boolean }[];
+  techniques: Technique[];
+  consistency: { topic: string; numbers: string; status: string; text: string }[];
+  audit: { q: string; status: string; where: string; note: string }[];
   sources: { name: string; use: string }[];
-  limits: string[];
-  lectures?: { lecture: string; use: string }[];
+  lectures: { lecture: string; use: string }[];
 };
-export type Story = { title: string; team: string; course: string; as_of: string; pages: Page[]; methods: Methods };
+export type Story = {
+  title: string; team: string; course: string; as_of: string;
+  overview: Overview; chapters: Chapter[]; conclusion: Conclusion; methods: Methods;
+};
 export type Fleet = {
   as_of: string; groups: string[]; name: string[]; id: string[]; norad: number[]; epoch: string[];
   n: number[]; e: number[]; i: number[]; raan: number[]; argp: number[]; m: number[];

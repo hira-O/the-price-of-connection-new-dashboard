@@ -3,70 +3,101 @@ import { useCallback, useEffect, useState } from "react";
 import { getJSON } from "@/lib/api";
 import { FilterProvider } from "@/lib/filters";
 import type { Story } from "@/lib/types";
-import Cover from "./Cover";
+import ChapterPage from "./ChapterPage";
+import ConclusionPage from "./ConclusionPage";
 import MethodsPage from "./MethodsPage";
-import Slicers from "./Slicers";
-import StoryPage from "./StoryPage";
+import Overview from "./Overview";
+
+// Links to the old pages keep working: each old page now lives inside a chapter.
+const ALIAS: Record<string, string> = {
+  home: "overview", space: "crowding", pakistan: "connectivity/pakistan", connected: "connectivity",
+  future: "crowding/future", reduction: "methods",
+};
+
+function readHash(): { page: string; sec?: string } {
+  let h = decodeURIComponent(window.location.hash.slice(1)) || "overview";
+  if (ALIAS[h]) h = ALIAS[h];
+  const [page, sec] = h.split("/");
+  return { page, sec };
+}
 
 export default function Dashboard() {
   const [story, setStory] = useState<Story | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [page, setPage] = useState("home");
+  const [route, setRoute] = useState<{ page: string; sec?: string }>({ page: "overview" });
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => { getJSON<Story>("story").then(setStory).catch((e) => setErr(String(e.message || e))); }, []);
   useEffect(() => {
-    const read = () => setPage(window.location.hash.slice(1) || "home");
+    const read = () => { setRoute(readHash()); setMenu(false); };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
 
-  const ids = story ? ["home", ...story.pages.map((p) => p.id), "methods"] : [];
-  const go = useCallback((id: string) => { window.location.hash = id; }, []);
-  const step = useCallback((d: number) => {
-    const i = ids.indexOf(page);
-    if (i >= 0 && ids[i + d]) go(ids[i + d]);
-  }, [ids, page, go]);
+  // scroll to the top on a new page, or to the section named after the slash
+  useEffect(() => {
+    if (!story) return;
+    const t = setTimeout(() => {
+      const el = route.sec && document.getElementById(`s-${route.sec}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      else window.scrollTo({ top: 0 });
+    }, 30);
+    return () => clearTimeout(t);
+  }, [route, story]);
 
+  const ids = story ? ["overview", ...story.chapters.map((c) => c.id), "conclusion", "methods"] : [];
+  const go = useCallback((id: string) => { window.location.hash = id; }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input,select,textarea")) return;
-      if (e.key === "ArrowRight") step(1);
-      if (e.key === "ArrowLeft") step(-1);
+      if ((e.target as HTMLElement).closest("input,select,textarea,summary,button")) return;
+      const i = ids.indexOf(route.page);
+      if (e.key === "ArrowRight" && ids[i + 1]) go(ids[i + 1]);
+      if (e.key === "ArrowLeft" && i > 0) go(ids[i - 1]);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [step]);
+  }, [ids, route.page, go]);
 
-  if (err) return <div className="boot err">Could not load the story data: {err}. Start the API or run <code>python -m backend.export_static</code>.</div>;
-  if (!story) return <div className="boot">Loading the story</div>;
+  if (err) return <div className="boot err">Could not load the story data: {err}. Run <code>python -m backend.export_static</code>.</div>;
+  if (!story) return <div className="boot">Loading</div>;
 
-  const current = story.pages.find((p) => p.id === page);
-  const idx = ids.indexOf(page);
+  const chapter = story.chapters.find((c) => c.id === route.page);
+  const tabs = [
+    { id: "overview", label: "Overview" },
+    ...story.chapters.map((c) => ({ id: c.id, label: c.tab, n: c.n })),
+    { id: "conclusion", label: "Conclusion" },
+    { id: "methods", label: "Methods" },
+  ];
+  const known = ids.includes(route.page);
 
   return (
-    <FilterProvider>
+    <FilterProvider key={route.page}>
       <div className="shell">
         <header className="top">
-          <div className="brand">
-            <svg viewBox="0 0 32 32" aria-hidden><circle cx="16" cy="16" r="7" fill="#257de0" /><ellipse cx="16" cy="16" rx="14" ry="5.5" fill="none" stroke="#c9d6e6" strokeWidth="1.4" transform="rotate(-28 16 16)" /><circle cx="28" cy="9.6" r="2.4" fill="#3ddc84" /></svg>
-            <div><b>{story.title}</b><span>{story.team}</span></div>
-          </div>
-          <Slicers page={page} />
+          <a className="brand" href="#overview" aria-label={`${story.title}, overview`}>
+            <svg viewBox="0 0 32 32" aria-hidden><circle cx="16" cy="16" r="6.5" fill="#4c9bff" /><ellipse cx="16" cy="16" rx="14" ry="5" fill="none" stroke="#8ea3bd" strokeWidth="1.2" transform="rotate(-28 16 16)" /><circle cx="28.2" cy="10" r="2" fill="#e6ebf2" /></svg>
+            <b>{story.title}</b>
+          </a>
+          <button className="menu-b" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? "Close" : "Chapters"}</button>
+          <nav id="nav" className={`nav${menu ? " open" : ""}`} aria-label="Chapters">
+            {tabs.map((t) => (
+              <a key={t.id} href={`#${t.id}`} aria-current={t.id === route.page ? "page" : undefined}>
+                {"n" in t && <span>{t.n}</span>}{t.label}
+              </a>
+            ))}
+          </nav>
         </header>
-        <main className={`canvas${page === "home" ? " canvas-home" : ""}`}>
-          {page === "home" ? <Cover story={story} /> : current ? <StoryPage key={current.id} page={current} /> : <MethodsPage m={story.methods} />}
+        <main className="main">
+          {route.page === "overview" || !known ? <Overview story={story} />
+            : chapter ? <ChapterPage key={chapter.id} c={chapter} />
+              : route.page === "conclusion" ? <ConclusionPage c={story.conclusion} />
+                : <MethodsPage m={story.methods} />}
         </main>
-        <nav className="tabs" aria-label="Story pages">
-          <button className="arrow" onClick={() => step(-1)} disabled={idx <= 0} aria-label="Previous page">‹</button>
-          <a href="#home" aria-current={page === "home" ? "page" : undefined}><i>⌂</i>Home</a>
-          {story.pages.map((p) => (
-            <a key={p.id} href={`#${p.id}`} aria-current={p.id === page ? "page" : undefined}><i>{p.n}</i>{p.tab}</a>
-          ))}
-          <a href="#methods" className="methods-tab" aria-current={page === "methods" ? "page" : undefined}>Methods</a>
-          <button className="arrow" onClick={() => step(1)} disabled={idx >= ids.length - 1} aria-label="Next page">›</button>
-          <span className="asof">Data as of {story.as_of.slice(0, 10)} · {story.course}</span>
-        </nav>
+        <footer className="foot">
+          <span>{story.team}</span>
+          <span>{story.course} · data as of {story.as_of.slice(0, 10)}</span>
+        </footer>
       </div>
     </FilterProvider>
   );

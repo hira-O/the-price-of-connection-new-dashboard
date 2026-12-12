@@ -115,6 +115,21 @@ DESIGN: dict[str, dict[str, str]] = {
     "red_chi_launch": dict(category="Comparison", what="Contingency table: mission outcome x launch era",
                            why="{Compare, values}: has failure become rarer?",
                            how="Bars of failure share per era on one baseline, the chi-square result written under the axis."),
+    "con_constellations": dict(category="Comparison", what="Table: 16,927 working satellites grouped by constellation (categorical), count (quantitative)",
+                               why="{Compare, values}: how much of the working fleet does one operator run?",
+                               how="Sorted bars on a common zero baseline, count and share written at the bar end; hue = constellation, the same colours as the globe."),
+    "crowd_shells": dict(category="Distribution", what="Table: tracked objects in 50 km altitude shells (ordered), by object type",
+                         why="{Locate, extremes}: which altitudes are most crowded, and with what?",
+                         how="Stacked bars that touch (continuous bins), zero baseline; hue = object type; the busiest shell is shaded and labelled."),
+    "pk_roles": dict(category="Composition", what="Table: Pakistan's 14 satellites by mission type (categorical), working or not",
+                     why="{Summarize, composition}: what are Pakistan's satellites for?",
+                     how="Stacked bars on a zero baseline, Pakistan green; working = full colour, the rest lighter, so status does not rely on hue alone."),
+    "atm_weather": dict(category="Comparison", what="Table: weather-observation satellites in the working list, by programme, orbit and operator kind",
+                        why="{Compare, values}: who watches the weather from orbit, and from where?",
+                        how="Sorted bars grouped by orbit; government vs commercial in two hues; names in the hover."),
+    "end_chain": dict(category="Comparison (time series)", what="Three yearly series: payloads launched, objects in orbit, objects re-entered",
+                      why="{Compare, trends}: do the three chapters move together?",
+                      how="Small multiples (Lecture 12) on one time axis, each with its own zero-based scale; one dotted rule marks 2019."),
 }
 
 
