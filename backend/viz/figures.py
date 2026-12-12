@@ -1081,6 +1081,50 @@ def con_regimes() -> go.Figure:
     return fig
 
 
+
+# What satellites do for us. CelesTrak's active list carries no purpose field, so purpose is assigned from the
+# satellite's name with the rules below (checked in order). Anything not matched stays "Other or unknown".
+PURPOSE_RULES = [
+    ("Navigation (GPS and others)", r"NAVSTAR|\bGPS\b|GLONASS|GSAT0|GALILEO|BEIDOU|IRNSS|NVS-|QZS|MICHIBIKI|SBAS|CENTISPACE"),
+    ("Weather", r"NOAA|GOES|METEOSAT|METOP|FENGYUN|\bFY-|HIMAWARI|DMSP|ELEKTRO|METEOR|INSAT-3D|GK-2A|JPSS|SUOMI|ARKTIKA|MTG-|COSMIC|TIANMU|YUNHAI|WILDFIRE"),
+    ("Internet and communications", r"STARLINK|ONEWEB|KUIPER|QIANFAN|GUOWANG|HULIANWANG|IRIDIUM|ORBCOMM|GLOBALSTAR|INTELSAT|\bSES\b|SES-|EUTELSAT|ASTRA|TELSTAR|INMARSAT|VIASAT|ECHOSTAR|DIRECTV|SIRIUS|\bXM-|THURAYA|ARABSAT|NILESAT|TURKSAT|PAKSAT|APSTAR|ASIASAT|CHINASAT|ZHONGXING|TIANTONG|TIANLIAN|YAMAL|EXPRESS|LUCH|GONETS|RODNIK|MERIDIAN|\bGSAT|JCSAT|SUPERBIRD|BSAT|KOREASAT|MEASAT|THAICOM|OPTUS|AMAZONAS|HISPASAT|ANIK|NIMIQ|AMC-|GALAXY|HYLAS|O3B|SKYNET|\bWGS|MUOS|AEHF|MILSTAR|SICRAL|SYRACUSE|TDRS|SPACEBEE|SWARM|LYNK|BLUEBIRD|SPACEMOBILE|RASSVET|SDA-|CONNECTA|SATELIOT|KINEIS|MYRIOTA|ASTROCAST|TIANQI|YINHE|SXM|ES'HAIL|AZERSPACE|ALCOMSAT|ANGOSAT|BADR|YAHSAT|AL YAH|SPAINSAT|MOLNIYA|RADUGA|BLAGOVEST|SAUDICOMSAT|ABS-"),
+    ("Earth observation", r"FLOCK|DOVE|SKYSAT|PELICAN|SENTINEL|LANDSAT|WORLDVIEW|GEOEYE|LEGION|ICEYE|CAPELLA|UMBRA|JILIN|GAOFEN|SUPERVIEW|YAOGAN|LEMUR|\bSPOT|PLEIADES|RADARSAT|TERRASAR|TANDEM|COSMO-SKYMED|KOMPSAT|CARTOSAT|RISAT|RESOURCESAT|OCEANSAT|ALOS|GCOM|KANOPUS|RESURS|OFEK|HUANJING|ZIYUAN|CBERS|HAIYANG|TIANHUI|NUSAT|BLACKSKY|GLOBAL-|PRSS|PRSC|PAKTES|\bAQUA\b|\bTERRA\b|\bAURA\b|SMAP|GRACE|ICESAT|SWOT|CRYOSAT|SMOS|NOVASAR|STRIX|\bQPS|\bSAR\b|GOKTURK|IMECE|GRUS|PIESAT|IRIDE|CO3D|NEONSAT|SITRO-AIS|HAWK"),
+]
+
+
+@lru_cache(maxsize=1)
+def purposes() -> dict:
+    import re
+    f = fleet()
+    rules = [(lab, re.compile(p)) for lab, p in PURPOSE_RULES]
+    big = {"Starlink", "OneWeb", "Kuiper", "China mega"}
+    out = []
+    for name, g in zip(f["name"], f["g"]):
+        lab = "Internet and communications" if f["groups"][g] in big else next((l for l, r in rules if r.search(name.upper())), "Other or unknown")
+        out.append(lab)
+    counts = {}
+    for lab in out:
+        counts[lab] = counts.get(lab, 0) + 1
+    return {"labels": out, "counts": counts, "n": len(out)}
+
+
+def con_purpose() -> go.Figure:
+    """What working satellites do for us: one bar per purpose, sorted, internet highlighted, share on each bar."""
+    p = purposes()
+    order = ["Other or unknown", "Weather", "Navigation (GPS and others)", "Earth observation", "Internet and communications"]
+    vals = [p["counts"].get(k, 0) for k in order]
+    names = {"Other or unknown": "Science, tests, other", "Navigation (GPS and others)": "Navigation (GPS etc.)",
+             "Internet and communications": "Internet and phone"}
+    fig = go.Figure(go.Bar(y=[names.get(k, k) for k in order], x=vals, orientation="h",
+                           marker=dict(color=[T.MEASURE if k == "Internet and communications" else "#9cc5f2" for k in order], cornerradius=3),
+                           text=[f"{_fmt(v)} · {v / p['n'] * 100:.0f}%" for v in vals], textposition="outside", cliponaxis=False,
+                           textfont=dict(size=11, color=T.INK),
+                           hovertemplate="%{y}: %{x:,} working satellites<extra></extra>"))
+    fig.update_layout(T.layout(bargap=0.3, margin=dict(l=8, r=96, t=4, b=8), xaxis=dict(showgrid=False, showticklabels=False, range=[0, max(vals) * 1.02]),
+                               yaxis=dict(tickfont=dict(size=11, color=T.INK))))
+    return fig
+
+
 PK_COMPARE = ["IND", "SKOR", "TURK", "ISRA", "UAE", "INDO", "SAUD", "EGYP", "IRAN", "PAKI", "KAZ", "BGD"]
 
 
@@ -1192,7 +1236,7 @@ FIGURES = {
     "con_constellations": con_constellations, "crowd_shells": crowd_shells, "end_chain": end_chain, "atm_weather": atm_weather, "pk_roles": pk_roles,
     "red_pca": red_pca, "red_corr": red_corr, "red_chi": red_chi, "red_chi_launch": red_chi_launch, "red_hist": red_hist,
     "red_kmeans": red_kmeans, "red_dendro": red_dendro, "red_parallel": red_parallel,
-    "con_treemap": con_treemap, "con_regimes": con_regimes, "pk_compare": pk_compare, "crowd_heat": crowd_heat,
+    "con_treemap": con_treemap, "con_purpose": con_purpose, "con_regimes": con_regimes, "pk_compare": pk_compare, "crowd_heat": crowd_heat,
     "fut_forecast": fut_forecast, "fut_accuracy": fut_accuracy, "pk_donut": pk_donut, "pk_overhead_donut": pk_overhead_donut, "fut_backtest": fut_backtest, "atm_al_split": atm_al_split,
 }
 

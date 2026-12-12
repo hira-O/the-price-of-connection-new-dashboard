@@ -32,10 +32,9 @@ instead of making the page scroll.
 | Page | Question | Cards |
 | --- | --- | --- |
 | Overview | Satellites connect us. But what is the hidden price of that connection? | Live 3D globe, four numbers, the three chapters |
-| 1 Connectivity · Global | Who runs the world's working satellites? | Treemap of constellations, payloads by owner country, working satellites by orbit class |
-| 1 Connectivity · Pakistan | Pakistan's satellites, and how Pakistan compares | Live map of Pakistan's satellites, peer-country stacked bars, launch timeline, mission types, donut of satellites overhead by constellation |
-| 1 Connectivity · Cables | Do cables or satellites carry the internet? | Traffic share, cable map, internet use by cable landings (box plot) |
-| 2 Orbital crowding · Orbit today | How crowded is orbit? | Growth since 1957, altitude × launch-year heatmap, what is in orbit, objects added and removed each year |
+| 1 Connectivity · Global | What do satellites do for us, and how does the internet reach us? | Working satellites by purpose (internet, Earth observation, navigation, weather), internet constellations, traffic share (cables vs satellites), cable map |
+| 1 Connectivity · Pakistan | Pakistan's satellites, and the ones above it | Launch timeline, mission types, live map of Pakistan's satellites, donut of satellites overhead by constellation |
+| 2 Orbital crowding · Orbit today | How crowded is orbit? | Growth since 1957, objects by altitude, what is in orbit, objects added and removed each year |
 | 2 Orbital crowding · Forecast | How many objects by 2041? | Six time-series methods scored on 2017–2026; Holt's linear trend forecast with 95% interval (`backend/viz/forecast.py`) |
 | 3 Atmosphere · Re-entries | What happens when satellites come down? | Re-entries by type with Starlink split out, aluminium oxide with range |
 | 3 Atmosphere · Climate | Weather satellites and climate change | Weather-observation satellites, orbital capacity under climate change |
