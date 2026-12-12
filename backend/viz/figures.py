@@ -125,7 +125,7 @@ def space_composition() -> go.Figure:
                                xaxis=dict(showgrid=False, showticklabels=False, range=[0, last["Payload"] * 1.02]),
                                yaxis=dict(tickfont=dict(size=12, color=T.INK), categoryorder="array", categoryarray=order),
                                annotations=[dict(x=working / 2, y="Payload", text=f"{_fmt(working)} working", showarrow=False,
-                                                 font=dict(size=12, color="#06101f"))]))
+                                                 font=dict(size=12, color="#ffffff"))]))
     return fig
 
 
@@ -208,11 +208,11 @@ def pk_live() -> go.Figure:
     """Base map for the live Pakistan view. The browser adds the current positions and ground tracks."""
     g = geo()
     fig = go.Figure(go.Scattergeo(lon=g["pakistan"]["lon"], lat=g["pakistan"]["lat"], mode="lines", fill="toself",
-                                  fillcolor="rgba(60,207,126,.16)", line=dict(color=T.PAKISTAN, width=2), hoverinfo="skip", name="Pakistan"))
+                                  fillcolor="rgba(11,122,59,.18)", line=dict(color=T.PAKISTAN, width=2), hoverinfo="skip", name="Pakistan"))
     fig.update_layout(T.layout(margin=dict(l=0, r=0, t=0, b=0), uirevision="pk",
                                geo=dict(projection=dict(type="natural earth"), showframe=False, bgcolor="rgba(0,0,0,0)",
-                                        showland=True, landcolor="#1a2433", showocean=True, oceancolor="#0b111c",
-                                        showcoastlines=True, coastlinecolor="#33415a", showcountries=True, countrycolor="#253043",
+                                        showland=True, landcolor="#eef0f3", showocean=True, oceancolor="#ffffff",
+                                        showcoastlines=True, coastlinecolor="#c9ced6", showcountries=True, countrycolor="#dde1e6",
                                         lataxis=dict(range=[-72, 80]))))
     return _meta(fig, live="pakistan", color=T.PAKISTAN, context=T.CONTEXT)
 
@@ -234,14 +234,14 @@ def pk_timeline() -> go.Figure:
     active = [r for r in ref if r["status_2026"] == "Active"]
     other = [r for r in ref if r["status_2026"] != "Active"]
     fig = go.Figure([tr(other, False, "No longer working, or not yet catalogued"), tr(active, True, "Working today")])
-    shape = dict(type="rect", x0="2024-12-20", x1="2026-05-20", yref="paper", y0=0, y1=1, fillcolor="rgba(60,207,126,.08)", line=dict(width=0), layer="below")
+    shape = dict(type="rect", x0="2024-12-20", x1="2026-05-20", yref="paper", y0=0, y1=1, fillcolor="rgba(11,122,59,.08)", line=dict(width=0), layer="below")
     fig.update_layout(T.layout(showlegend=True, margin=dict(l=8, r=12, t=26, b=8), shapes=[shape],
                                annotations=[dict(x="2024-12-20", y=1, yref="paper", xanchor="right", yanchor="top", xshift=-6,
                                                  text=f"{sum(1 for r in ref if r['launch_date'] >= '2025-01-01')} launches since January 2025 ▸",
                                                  showarrow=False, font=dict(size=11, color=T.PAKISTAN))],
                                xaxis=dict(type="date", range=["1988-01-01", "2026-12-31"], dtick="M60", tickformat="%Y"),
                                yaxis=dict(categoryorder="array", categoryarray=names[::-1], tickmode="array", tickvals=names,
-                                          ticktext=[f"{r['name']}  <span style='color:#75808f;font-size:10px'>{r['role']}</span>" for r in ref],
+                                          ticktext=[f"{r['name']}  <span style='color:#8a8a8a;font-size:10px'>{r['role']}</span>" for r in ref],
                                           tickfont=dict(size=11, color=T.INK), showgrid=True)))
     return fig
 
@@ -295,14 +295,14 @@ def con_map() -> go.Figure:
                                      len=0.26, x=0.01, xanchor="left", y=0.02, yanchor="bottom", tickfont=dict(size=10, color=T.INK2), outlinewidth=0),
                        text=[f"{r['country']}<br>{r['internet_pct']:.1f}% online ({r['year']})<br>{r['landing_points']} cable landing points" for r in c],
                        hovertemplate="%{text}<extra></extra>", name="Internet use")
-    fig.add_scattergeo(lon=d["cables"]["lon"], lat=d["cables"]["lat"], mode="lines", line=dict(color="rgba(190,210,235,.30)", width=0.7),
+    fig.add_scattergeo(lon=d["cables"]["lon"], lat=d["cables"]["lat"], mode="lines", line=dict(color="rgba(25,25,25,.42)", width=0.7),
                        hoverinfo="skip", name="Submarine cables", meta={"layer": "cables"})
-    fig.add_scattergeo(lon=[p["lon"] for p in lp], lat=[p["lat"] for p in lp], mode="markers", marker=dict(size=3, color="#c9d6e6"),
+    fig.add_scattergeo(lon=[p["lon"] for p in lp], lat=[p["lat"] for p in lp], mode="markers", marker=dict(size=3, color="#191919"),
                        text=[p["name"] for p in lp], hovertemplate="%{text}<extra>landing point</extra>", name="Landing points", meta={"layer": "landing"})
     fig.add_scattergeo(lon=g["pakistan"]["lon"], lat=g["pakistan"]["lat"], mode="lines", line=dict(color=T.PAKISTAN, width=2), hoverinfo="skip", name="Pakistan")
     fig.update_layout(T.layout(margin=dict(l=0, r=0, t=0, b=0), uirevision="map",
                                geo=dict(projection=dict(type="natural earth"), showframe=False, bgcolor="rgba(0,0,0,0)", showcoastlines=False,
-                                        showland=True, landcolor="#1a2433", showocean=True, oceancolor="#0b111c", showcountries=False,
+                                        showland=True, landcolor="#eef0f3", showocean=True, oceancolor="#ffffff", showcountries=False,
                                         lataxis=dict(range=[-56, 82]))))
     return fig
 
@@ -312,15 +312,15 @@ def con_traffic() -> go.Figure:
     One 100% bar, labels outside the thin satellite slice so nothing is hidden."""
     fig = go.Figure([
         go.Bar(y=[""], x=[99], orientation="h", name="Submarine cables", marker=dict(color=T.MEASURE),
-               text=["Submarine cables · about 99%"], textposition="inside", insidetextanchor="start", textfont=dict(color="#06101f", size=14),
+               text=["Submarine cables · about 99%"], textposition="inside", insidetextanchor="start", textfont=dict(color="#ffffff", size=14),
                hovertemplate="Submarine cables: about 99%<extra>UN News, 2026</extra>"),
         go.Bar(y=[""], x=[1], orientation="h", name="Satellites and other", marker=dict(color=T.WARM),
                hovertemplate="Satellites and other links: about 1%<extra>UN News, 2026</extra>"),
     ])
-    fig.update_layout(T.layout(barmode="stack", bargap=0.2, showlegend=False, margin=dict(l=4, r=4, t=4, b=34),
+    fig.update_layout(T.layout(barmode="stack", bargap=0.2, showlegend=False, margin=dict(l=4, r=4, t=4, b=4),
                                xaxis=dict(range=[0, 100], showgrid=False, showticklabels=False), yaxis=dict(visible=False),
-                               annotations=[dict(x=99.5, y=-0.5, yref="y", xanchor="right", yanchor="top", text="Satellites and other links · about 1% ▴",
-                                                 showarrow=False, align="right", font=dict(size=12, color=T.WARM))]))
+                               annotations=[dict(x=98.4, y=0, yref="y", xanchor="right", yanchor="middle", text="Satellites and other links · about 1% ▸",
+                                                 showarrow=False, align="right", font=dict(size=12, color="#ffffff"))]))
     return fig
 
 
@@ -350,8 +350,8 @@ def con_landing() -> go.Figure:
         name = g["group"].replace(" (landlocked or unconnected)", "")
         pts = [p for p in g["points"] if p["iso3"] != "PAK"]
         fig.add_box(name=name, y=[p["v"] for p in pts], boxpoints="all", jitter=0.45, pointpos=0,
-                    marker=dict(color="#6b7686", size=4, opacity=0.7), line=dict(color=T.MEASURE, width=1.6),
-                    fillcolor="rgba(76,155,255,.12)", text=[p["country"] for p in pts], hovertemplate="%{text}: %{y:.1f}%<extra></extra>")
+                    marker=dict(color="#9aa3ad", size=4, opacity=0.7), line=dict(color=T.MEASURE, width=1.6),
+                    fillcolor="rgba(37,125,224,.10)", text=[p["country"] for p in pts], hovertemplate="%{text}: %{y:.1f}%<extra></extra>")
         for p in g["points"]:
             if p["iso3"] == "PAK":
                 fig.add_scatter(x=[name], y=[p["v"]], mode="markers+text", text=["Pakistan"], textposition="middle right",
@@ -424,7 +424,7 @@ def atm_al2o3() -> go.Figure:
     y25 = next(r for r in al if r["year"] == 2025)
     fig = go.Figure([
         go.Scatter(x=x + x[::-1], y=[r["al2o3_high_t"] for r in al] + [r["al2o3_low_t"] for r in al][::-1], fill="toself",
-                   fillcolor="rgba(255,138,76,.18)", line=dict(width=0), hoverinfo="skip", name="Range from assumed satellite masses"),
+                   fillcolor="rgba(244,114,48,.16)", line=dict(width=0), hoverinfo="skip", name="Range from assumed satellite masses"),
         go.Scatter(x=x, y=[r["al2o3_mid_t"] for r in al], mode="lines+markers", name="Central estimate (model, not measured)", line=dict(color=T.WARM, width=2.4),
                    marker=dict(size=4), customdata=[[r["al2o3_low_t"], r["al2o3_high_t"], r["payload_reentries"]] for r in al],
                    hovertemplate="%{x}: %{y:.1f} t (range %{customdata[0]:.1f} to %{customdata[1]:.1f})<br>%{customdata[2]:,} payload re-entries<extra></extra>"),
@@ -458,7 +458,7 @@ def atm_cumulative() -> go.Figure:
     x = [r["year"] for r in al]
     lo, mid, hi = (np.cumsum([r[k] for r in al]).tolist() for k in ("al2o3_low_t", "al2o3_mid_t", "al2o3_high_t"))
     fig = go.Figure([
-        go.Scatter(x=x + x[::-1], y=hi + lo[::-1], fill="toself", fillcolor="rgba(255,138,76,.18)", line=dict(width=0), hoverinfo="skip", name="Range"),
+        go.Scatter(x=x + x[::-1], y=hi + lo[::-1], fill="toself", fillcolor="rgba(244,114,48,.16)", line=dict(width=0), hoverinfo="skip", name="Range"),
         go.Scatter(x=x, y=mid, mode="lines", line=dict(color=T.WARM, width=2.4), name="Central estimate",
                    customdata=list(zip(lo, hi)), hovertemplate="By %{x}: %{y:,.0f} t (%{customdata[0]:,.0f} to %{customdata[1]:,.0f})<extra></extra>"),
     ])
@@ -519,14 +519,14 @@ def fut_capacity() -> go.Figure:
     cl = data()["climate"]["capacity_reduction_2100_%"]
     left_hi, left_lo = 100 - cl["low"], 100 - cl["high"]
     fig = go.Figure([
-        go.Bar(y=["Year-2000<br>atmosphere"], x=[100], orientation="h", marker=dict(color="#6b7686"), name="Reference: year-2000 atmosphere", hovertemplate="Reference capacity (year-2000 atmosphere): 100%<extra></extra>"),
+        go.Bar(y=["Year-2000<br>atmosphere"], x=[100], orientation="h", marker=dict(color="#9aa3ad"), name="Reference: year-2000 atmosphere", hovertemplate="Reference capacity (year-2000 atmosphere): 100%<extra></extra>"),
         go.Bar(y=["2100, high-<br>emission scenario"], x=[left_lo], orientation="h", marker=dict(color=T.MEASURE), name="Left in the worst case",
                hovertemplate=f"At worst {left_lo}% of today's capacity<extra></extra>"),
         go.Bar(y=["2100, high-<br>emission scenario"], x=[left_hi - left_lo], orientation="h", marker=dict(color=_rgba(T.MEASURE, 0.45)), name="Range across the study's estimates",
                hovertemplate=f"Between {left_lo}% and {left_hi}%<extra></extra>"),
     ])
     fig.update_layout(T.layout(barmode="stack", bargap=0.42, showlegend=True, margin=dict(l=8, r=12, t=26, b=8),
-                               xaxis=dict(range=[0, 101], dtick=25, ticksuffix="%", title=dict(text="Satellites that can be sustained, 200 to 1,000 km (share of reference)")),
+                               xaxis=dict(range=[0, 101], dtick=25, ticksuffix="%", title=dict(text="Share of reference capacity", font=dict(size=10, color=T.INK3)), automargin=True),
                                yaxis=dict(autorange="reversed", tickfont=dict(size=11, color=T.INK)),
                                annotations=[dict(x=left_hi, y=1, xanchor="left", xshift=6, text=f"{left_lo}–{left_hi}% left", showarrow=False,
                                                  font=dict(size=13, color=T.INK))]))
@@ -538,7 +538,7 @@ def fut_flows() -> go.Figure:
     fl = [r for r in data()["flows"] if r["year"] >= 1990]
     fig = go.Figure([
         go.Bar(x=[r["year"] for r in fl], y=[r["added"] for r in fl], name="Added", marker=dict(color=T.MEASURE), hovertemplate="%{x}: +%{y:,} added<extra></extra>"),
-        go.Bar(x=[r["year"] for r in fl], y=[r["removed"] for r in fl], name="Re-entered", marker=dict(color="#6b7686"), hovertemplate="%{x}: %{y:,} re-entered<extra></extra>"),
+        go.Bar(x=[r["year"] for r in fl], y=[r["removed"] for r in fl], name="Re-entered", marker=dict(color="#9aa3ad"), hovertemplate="%{x}: %{y:,} re-entered<extra></extra>"),
         go.Scatter(x=[r["year"] for r in fl], y=[r["net"] for r in fl], name="Net change", mode="lines", line=dict(color=T.INK, width=1.8),
                    hovertemplate="%{x}: net %{y:+,}<extra></extra>"),
     ])
@@ -585,7 +585,7 @@ def fut_events() -> go.Figure:
 # Data reduction (DS 360 Lecture 5): how 70,000 catalogue rows became the patterns on pages 1 to 5.
 # The numbers come from the stage 1 notebooks and are re-checked in clean_validate.py; these builders only draw them.
 
-CLUSTER_COLORS = ["#4c9bff", "#ff8a4c", "#2fd0a7", "#f3c14b", "#8b95a5"]   # same fixed identity order as theme.py
+CLUSTER_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#a3a3a3"]   # same fixed identity order as theme.py
 
 
 def red_corr() -> go.Figure:
@@ -795,15 +795,15 @@ def atm_sites() -> go.Figure:
     fig = go.Figure(go.Scattergeo(lon=[r["lon"] for r in s], lat=[r["lat"] for r in s], mode="markers",
                                   marker=dict(size=[max(5, math.sqrt(r["launches"]) * 1.1) for r in s], sizemode="diameter",
                                               color=[r["failure_rate_%"] for r in s], cmin=0, cmax=30,
-                                              colorscale=[[0, "#5a2c14"], [0.5, "#ff8a4c"], [1, "#ffe0cc"]], line=dict(color=T.HALO, width=0.8), opacity=0.9,
+                                              colorscale=[[0, "#fde3d3"], [0.5, "#f47230"], [1, "#8a3200"]], line=dict(color=T.HALO, width=0.8), opacity=0.9,
                                               colorbar=dict(title=dict(text="% failed", side="top", font=dict(size=10, color=T.INK3)), orientation="h", thickness=8,
                                                             len=0.3, x=0.01, xanchor="left", y=0.02, yanchor="bottom", tickfont=dict(size=10, color=T.INK2), outlinewidth=0)),
                                   text=[f"{r['site_key']} ({r['country']})<br>{r['launches']:,} launches, {r['failure_rate_%']}% failed<br>{r['first_year']} to {r['last_year']}" for r in s],
                                   hovertemplate="%{text}<extra></extra>"))
     fig.update_layout(T.layout(margin=dict(l=0, r=0, t=0, b=0), uirevision="sites",
                                geo=dict(projection=dict(type="natural earth"), showframe=False, bgcolor="rgba(0,0,0,0)", showcoastlines=True,
-                                        coastlinecolor="#33415a", coastlinewidth=0.5, showland=True, landcolor="#1a2433", showocean=True,
-                                        oceancolor="#0b111c", showcountries=False, lataxis=dict(range=[-56, 82]))))
+                                        coastlinecolor="#c2c2c2", coastlinewidth=0.5, showland=True, landcolor="#f1f2f4", showocean=True,
+                                        oceancolor="#ffffff", showcountries=False, lataxis=dict(range=[-56, 82]))))
     return fig
 
 
@@ -825,7 +825,7 @@ def crowd_shells() -> go.Figure:
                                xaxis=dict(range=[150, 2000], dtick=250, title=dict(text="Altitude shell (km)")),
                                yaxis=dict(title=dict(text="Tracked objects")),
                                shapes=[dict(type="rect", x0=top["shell_low_km"], x1=top["shell_low_km"] + 50, yref="paper", y0=0, y1=1,
-                                            fillcolor="rgba(76,155,255,.08)", line=dict(width=0), layer="below")],
+                                            fillcolor="rgba(37,125,224,.07)", line=dict(width=0), layer="below")],
                                annotations=[
                                    dict(x=top["shell_low_km"] + 50, y=top["count"], xanchor="left", yanchor="top", xshift=8, showarrow=False, align="left",
                                         text=f"<b>{top['shell_low_km']}–{top['shell_low_km'] + 50} km</b><br>{_fmt(top['count'])} objects,<br>{top['Payload'] / top['count'] * 100:.0f}% of them payloads",
@@ -918,11 +918,7 @@ def atm_weather() -> go.Figure:
                                xaxis=dict(showgrid=False, showticklabels=False), height=None,
                                yaxis=dict(categoryorder="array", categoryarray=[r["programme"] for r in rows], tickfont=dict(size=11, color=T.INK)),
                                shapes=[dict(type="line", xref="paper", x0=0, x1=1, yref="y", y0=len(rows) - geo_n - 0.5, y1=len(rows) - geo_n - 0.5,
-                                            line=dict(color=T.AXIS, width=1, dash="dot"))],
-                               annotations=[dict(xref="paper", x=1, y=len(rows) - 0.5, yanchor="top", xanchor="right", showarrow=False,
-                                                 text="Geostationary: watch one hemisphere", font=dict(size=10, color=T.INK3)),
-                                            dict(xref="paper", x=1, y=len(rows) - geo_n - 0.5, yanchor="top", xanchor="right", showarrow=False,
-                                                 text="Polar, low and high-elliptical orbits: cover the poles and the whole globe", font=dict(size=10, color=T.INK3))]))
+                                            line=dict(color=T.AXIS, width=1, dash="dot"))]))
     return fig
 
 

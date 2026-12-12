@@ -35,69 +35,69 @@ function QualityTable() {
   );
 }
 
+const TABS = [
+  { id: "pipeline", label: "Six stages" },
+  { id: "stats", label: "Statistical analysis" },
+  { id: "numbers", label: "How to read the numbers" },
+  { id: "audit", label: "Proposal audit" },
+  { id: "quality", label: "Quality checks" },
+  { id: "sources", label: "Sources and lectures" },
+] as const;
+
 export default function MethodsPage({ m }: { m: Methods }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("pipeline");
   return (
-    <article className="chapter methods">
-      <header className="ch-h">
-        <p className="kicker">Methods</p>
-        <h2>{m.title}</h2>
-        <p className="ch-q">{m.question}</p>
+    <article className="dash methods">
+      <header className="dash-h">
+        <div className="dash-t"><p className="kicker">Methods</p><h2>{m.title}</h2><p className="dash-q">From raw catalogue to chart, and how every number was checked.</p></div>
       </header>
-
-      <ol className="stages">
-        {m.stages.map((s) => (
-          <li key={s.n} className="stage">
-            <details>
-              <summary><span className="ch-n">{String(s.n).padStart(2, "0")}</span><b>{s.title}</b><small>{s.summary}</small></summary>
-              <div className="more-b">
-                {s.details && <ul>{s.details.map((d) => <li key={d}>{d}</li>)}</ul>}
-                {s.techniques && (
-                  <div className="techs">
-                    {m.techniques.map((t) => (
-                      <div key={t.name} className="tech">
-                        <h4>{t.name}</h4>
-                        <dl>
-                          <dt>Variables</dt><dd>{t.variables}</dd>
-                          <dt>Why</dt><dd>{t.why}</dd>
-                          <dt>Result</dt><dd>{t.result}</dd>
-                        </dl>
-                        {t.figure && <DetailPanel d={{ title: "Show the chart", figure: t.figure }} />}
-                      </div>
-                    ))}
-                  </div>
-                )}
+      <div className="mtabs" role="tablist">
+        {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className="mtab" onClick={() => setTab(t.id)}>{t.label}</button>)}
+      </div>
+      <div className="mpanel card" role="tabpanel">
+        {tab === "pipeline" && (
+          <ol className="stages">
+            {m.stages.map((s) => (
+              <li key={s.n} className="stage">
+                <span className="ch-n">{String(s.n).padStart(2, "0")}</span>
+                <div><b>{s.title}</b><p>{s.summary}</p>
+                  {s.details ? <ul>{s.details.map((d) => <li key={d}>{d}</li>)}</ul> : <p className="muted">See the Statistical analysis tab.</p>}</div>
+              </li>
+            ))}
+          </ol>
+        )}
+        {tab === "stats" && (
+          <div className="techs">
+            {m.techniques.map((t) => (
+              <div key={t.name} className="tech">
+                <h4>{t.name}</h4>
+                <dl><dt>Variables</dt><dd>{t.variables}</dd><dt>Why</dt><dd>{t.why}</dd><dt>Result</dt><dd>{t.result}</dd></dl>
+                {t.figure && <DetailPanel d={{ title: "Show the chart", figure: t.figure }} />}
               </div>
-            </details>
-          </li>
-        ))}
-      </ol>
-
-      <section className="sec" aria-labelledby="h-numbers">
-        <header className="sec-h"><h3 id="h-numbers">How to read the numbers</h3><p>Figures that look alike but measure different things, and how each was checked.</p></header>
-        <div className="tbl">
-          <table className="cons">
+            ))}
+          </div>
+        )}
+        {tab === "numbers" && (
+          <div className="tbl"><table className="cons">
             <thead><tr><th>Topic</th><th>Numbers</th><th>Status</th><th>Explanation</th></tr></thead>
             <tbody>{m.consistency.map((c) => <tr key={c.topic}><td><b>{c.topic}</b></td><td className="num">{c.numbers}</td><td>{c.status}</td><td>{c.text}</td></tr>)}</tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="sec" aria-labelledby="h-audit">
-        <header className="sec-h"><h3 id="h-audit">Proposal audit</h3><p>Each research question from the approved proposal, and where it is answered.</p></header>
-        <div className="tbl">
-          <table className="audit">
-            <thead><tr><th>Research question</th><th>Status</th><th>Where</th><th>Note</th></tr></thead>
+          </table></div>
+        )}
+        {tab === "audit" && (
+          <div className="tbl"><table className="audit">
+            <thead><tr><th>Research question (approved proposal)</th><th>Status</th><th>Where</th><th>Note</th></tr></thead>
             <tbody>{m.audit.map((a) => (
               <tr key={a.q}><td><b>{a.q}</b></td><td><span className={`badge badge-${AUDIT_CLASS[a.status] || "val"}`}>{a.status}</span></td><td>{a.where}</td><td>{a.note}</td></tr>
             ))}</tbody>
-          </table>
-        </div>
-      </section>
-
-      <div className="mores">
-        <details className="more"><summary>All data quality checks</summary><div className="more-b"><QualityTable /></div></details>
-        <details className="more"><summary>Data sources</summary><div className="more-b"><ul>{m.sources.map((s) => <li key={s.name}><b>{s.name}</b>: {s.use}</li>)}</ul></div></details>
-        <details className="more"><summary>Where each DS 360 lecture is applied</summary><div className="more-b"><ul>{m.lectures.map((l) => <li key={l.lecture}><b>{l.lecture}</b>: {l.use}</li>)}</ul></div></details>
+          </table></div>
+        )}
+        {tab === "quality" && <QualityTable />}
+        {tab === "sources" && (
+          <div className="two">
+            <div><h4>Data sources</h4><ul>{m.sources.map((s) => <li key={s.name}><b>{s.name}</b>: {s.use}</li>)}</ul></div>
+            <div><h4>Where each DS 360 lecture is applied</h4><ul>{m.lectures.map((l) => <li key={l.lecture}><b>{l.lecture}</b>: {l.use}</li>)}</ul></div>
+          </div>
+        )}
       </div>
     </article>
   );

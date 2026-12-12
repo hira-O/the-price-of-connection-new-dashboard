@@ -22,21 +22,27 @@ app/                      stage 5   Next.js + React dashboard
 
 ## The story: one investigation in three chapters
 
-This repository is the redesigned version of the dashboard (dark, documentary layout). The original stays in
+This repository is the redesigned version of the dashboard (light theme, one screen per page). The original stays in
 `hira-o/thepriceofconnection` and its live site is unchanged.
 
-| Page | Question | Main visuals |
+Each page is a dashboard that fits one desktop screen (about 1440 × 900): a header with the question and three
+numbers, a grid of chart cards, and a one-line takeaway. Longer explanations open in a "Details" panel on each card
+instead of making the page scroll.
+
+| Page | Question | Cards |
 | --- | --- | --- |
 | Overview | Satellites connect us. But what is the hidden price of that connection? | Live 3D globe, four numbers, the three chapters |
-| 1 Connectivity | How are satellites contributing to global connectivity? | Cable traffic share, cable map, Starlink share, internet use vs satellites (with income check), Pakistan's fleet and missions, satellites over Pakistan |
-| 2 Orbital crowding | How has satellite growth changed Earth's orbit? | Growth since 1957, what is in orbit, 50 km altitude shells, biggest breakups, 15-year launch scenarios |
-| 3 Atmosphere | What environmental questions arise when satellites re-enter? | Weather-observation satellites, re-entries, Starlink share, aluminium oxide with range, climate and capacity |
+| 1 Connectivity · Global | How are satellites contributing to global connectivity? | Cable traffic share, cable map, Starlink share, internet use vs satellites |
+| 1 Connectivity · Pakistan | What does Pakistan see and own in orbit? | Pakistan's fleet over time, missions by type, satellites per hour, live view over Pakistan |
+| 2 Orbital crowding · Orbit today | How has satellite growth changed Earth's orbit? | Growth since 1957, 50 km altitude shells, what is in orbit, biggest breakups |
+| 2 Orbital crowding · Fifteen years ahead | Where could launches take us by 2041? | Three launch scenarios with assumptions, flows in and out |
+| 3 Atmosphere · Re-entries | What happens when satellites come down? | Re-entries per year, aluminium oxide with range, Starlink share |
+| 3 Atmosphere · Weather and climate | How do satellites watch the weather, and what does climate change do to orbit? | Weather-observation satellites, orbital capacity under climate change |
 | Conclusion | What the evidence shows | Three findings, three small multiples, limits |
-| Methods | How the evidence was produced | Six stages, statistical techniques, how to read the numbers, proposal audit, quality checks |
+| Methods | How the evidence was produced | Tabs: six stages, statistical techniques, how to read the numbers, proposal audit, quality checks, sources |
 
-Every section follows the same order: heading, one sentence, chart, key finding, then expandable detail.
 Text lives in `backend/viz/story.py`; every number in it is computed from the processed data.
-Old links (`#space`, `#pakistan`, `#connected`, `#future`, `#reduction`, `#home`) still open the matching chapter.
+Old links (`#space`, `#pakistan`, `#connected`, `#future`, `#reduction`, `#home`) still open the matching page.
 The proposal audit is in `docs/proposal_audit.md` and on the Methods page.
 
 ## Encoding rules (`backend/viz/theme.py`)
@@ -46,7 +52,7 @@ The proposal audit is in `docs/proposal_audit.md` and on the Methods page.
 3. Hue only for identity, in one fixed order: blue, orange, aqua, yellow, then grey for "other".
 4. One hue from light to dark for ordered amounts; blue, grey and orange for signed values (red is kept for alerts).
 5. Focus and context: what the finding is about keeps its colour, the rest turns grey.
-6. Pakistan is always green (#3ccf7e on the dark theme), and nothing else is green.
+6. Pakistan is always green (#0b7a3b), and nothing else is green.
 7. 3D only where the third axis is real data (the globe; perigee, apogee and inclination; principal components).
 8. Animation only where time is the variable.
 

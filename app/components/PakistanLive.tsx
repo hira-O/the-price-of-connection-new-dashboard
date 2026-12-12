@@ -44,8 +44,8 @@ export default function PakistanLive() {
           tr.push({ type: "scattergeo", mode: "lines", lon, lat, line: { color, width: 1.3, dash: "dot" }, hoverinfo: "skip", showlegend: false });
           if (cur) tr.push({
             type: "scattergeo", mode: "markers+text", lon: [cur.lon], lat: [cur.lat], text: [s.display],
-            textposition: k % 2 ? "bottom center" : "top center", textfont: { size: 11, color: "#e6ebf2" },
-            marker: { size: 10, color, line: { color: "#0b111c", width: 1.5 } },
+            textposition: k % 2 ? "bottom center" : "top center", textfont: { size: 11, color: "#191919" },
+            marker: { size: 10, color, line: { color: "#ffffff", width: 1.5 } },
             hovertemplate: `<b>${s.display}</b><br>${s.mission}<br>%{lat:.2f}°, %{lon:.2f}° · ${Math.round(cur.h).toLocaleString()} km<extra></extra>`,
           });
         });

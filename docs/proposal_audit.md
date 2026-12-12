@@ -4,15 +4,15 @@ Each research question from the approved proposal (DV-Project-Proposal-BSDS-F-24
 
 | # | Research question | Status | Where on the site | Note |
 |---|---|---|---|---|
-| 1 | Global satellite connectivity and cables vs satellite internet | **Fully implemented** | Connectivity · Cables, Starlink | Cable traffic share is a cited figure; our cable data gives routes and landings, not traffic volumes. |
-| 2 | Satellites passing over Pakistan, position vs coverage | **Fully implemented** | Connectivity · Overhead is not the same as online | Re-validated with SGP4; the page states that overhead does not mean service. |
-| 3 | Satellite population vs internet use across countries | **Fully implemented** | Connectivity · Internet use follows wealth | Income-group check added to address confounding. |
-| 4 | Pakistan's launches, missions, purposes and capabilities | **Fully implemented** | Connectivity · Pakistan | Mission types added. Two 2025–26 satellites are not yet in the public catalogue: requires data validation. |
-| 5 | Orbital population since 1957: working satellites, rocket bodies, debris | **Fully implemented** | Orbital crowding · Growth, Composition, Shells, Debris | Working vs non-working payload split uses two lists two days apart (approximate). |
+| 1 | Global satellite connectivity and cables vs satellite internet | **Fully implemented** | Connectivity · Global | Cable traffic share is a cited figure; our cable data gives routes and landings, not traffic volumes. |
+| 2 | Satellites passing over Pakistan, position vs coverage | **Fully implemented** | Connectivity · Pakistan (satellites above Pakistan, live map) | Re-validated with SGP4; the page states that overhead does not mean service. |
+| 3 | Satellite population vs internet use across countries | **Fully implemented** | Connectivity · Global (internet use vs satellites) | Income-group check added to address confounding. |
+| 4 | Pakistan's launches, missions, purposes and capabilities | **Fully implemented** | Connectivity · Pakistan (timeline, mission types) | Mission types added. Two 2025–26 satellites are not yet in the public catalogue: requires data validation. |
+| 5 | Orbital population since 1957: working satellites, rocket bodies, debris | **Fully implemented** | Orbital crowding · Orbit today | Working vs non-working payload split uses two lists two days apart (approximate). |
 | 6 | Fifteen-year forecasts under launch scenarios | **Fully implemented** | Orbital crowding · Fifteen years ahead | Simple stock and flow model with stated assumptions; collisions and solar cycle not modelled. |
-| 7 | Orbital capacity and climate change | **Partially implemented** | Atmosphere · Capacity | Shown as the published MIT result; not modelled with our own data. |
-| 8 | Aluminium oxide from re-entries | **Fully implemented** | Atmosphere · Aluminium oxide | Mass ranges for 'other satellites' are broad assumptions: requires data validation if better masses become available. |
-| 9 | Satellite weather observation | **Partially implemented** | Atmosphere · Satellites watch the atmosphere | Weather satellites identified by name in the working list. Launch-day weather vs launch failure (Open-Meteo) is missing: that data was never collected. |
+| 7 | Orbital capacity and climate change | **Partially implemented** | Atmosphere · Weather and climate | Shown as the published MIT result; not modelled with our own data. |
+| 8 | Aluminium oxide from re-entries | **Fully implemented** | Atmosphere · Re-entries | Mass ranges for 'other satellites' are broad assumptions: requires data validation if better masses become available. |
+| 9 | Satellite weather observation | **Partially implemented** | Atmosphere · Weather and climate | Weather satellites identified by name in the working list. Launch-day weather vs launch failure (Open-Meteo) is missing: that data was never collected. |
 
 ## Not implemented, and why
 
