@@ -155,6 +155,12 @@ DESIGN: dict[str, dict[str, str]] = {
     "pk_overhead_donut": dict(category="Part-to-whole (donut)", what="Table: average number of satellites above Pakistan by constellation (24 h SGP4 run)",
                               why="{Identify, parts of a whole}: whose satellites are over Pakistan?",
                               how="One circle = the average ~28 overhead; slices in the globe's constellation colours; share on each slice."),
+    "fut_backtest": dict(category="Time series (comparison)", what="Time series: actual objects in orbit 2017–2026 and each method's one-step-ahead forecast",
+                         why="{Compare, trend}: which method tracks the real series?",
+                         how="Actual in black, chosen method in blue, the other five as thin grey dotted lines."),
+    "atm_al_split": dict(category="Comparison (stacked bar)", what="Table: 2025 aluminium oxide under low, central and high mass assumptions, Starlink vs other satellites",
+                         why="{Compare, values}: how much does the estimate depend on the assumed masses?",
+                         how="Stacked bars from zero; Starlink blue, other satellites light blue; total written on top."),
 }
 
 

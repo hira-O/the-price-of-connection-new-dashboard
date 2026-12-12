@@ -837,7 +837,7 @@ def crowd_shells() -> go.Figure:
                                             fillcolor="rgba(37,125,224,.07)", line=dict(width=0), layer="below")],
                                annotations=[
                                    dict(x=top["shell_low_km"] + 50, y=top["count"], xanchor="left", yanchor="top", xshift=8, showarrow=False, align="left",
-                                        text=f"<b>{top['shell_low_km']}–{top['shell_low_km'] + 50} km</b><br>{_fmt(top['count'])} objects,<br>{top['Payload'] / top['count'] * 100:.0f}% of them payloads",
+                                        text=f"<b>{top['shell_low_km']}–{top['shell_low_km'] + 50} km</b><br>busiest band,<br>mostly Starlink",
                                         font=dict(size=12, color=T.INK)),
                                    dict(x=825, y=1700, xanchor="center", yanchor="bottom", showarrow=False,
                                         text="750–900 km: mostly debris", font=dict(size=11, color=T.TYPE_COLORS["Debris"]))]))
@@ -996,6 +996,51 @@ def pk_overhead_donut() -> go.Figure:
     return fig
 
 
+def fut_backtest() -> go.Figure:
+    """The test behind the method choice, as a picture: actual objects in orbit 2017–2026 against each method's
+    one-step-ahead forecast. The chosen method in blue hugs the black line; the averages lag below it."""
+    from .forecast import run
+    r = run()
+    ty = r["test_years"]
+    actual = r["y"][-len(ty):]
+    fig = go.Figure()
+    for sc in sorted(r["scores"], key=lambda s: -s["rmse"]):
+        best = sc["method"] == r["best"]
+        fig.add_scatter(x=ty, y=sc["pred"], mode="lines+markers" if best else "lines", name=sc["method"],
+                        line=dict(color=T.MEASURE if best else "#c4c4c4", width=2.4 if best else 1.2, dash=None if best else "dot"),
+                        marker=dict(size=6), hovertemplate=f"{sc['method']}<br>%{{x}}: forecast %{{y:,.0f}}<extra></extra>", showlegend=best)
+    fig.add_scatter(x=ty, y=actual, mode="lines+markers", name="Actual", line=dict(color=T.HISTORY, width=2), marker=dict(size=6),
+                    hovertemplate="%{x}: actual %{y:,.0f}<extra></extra>")
+    fig.update_layout(T.layout(showlegend=True, hovermode="x unified", margin=dict(l=8, r=12, t=26, b=8), legend=dict(orientation="h", y=1.12, x=0),
+                               xaxis=dict(dtick=1, tickangle=0, tickfont=dict(size=10)), yaxis=dict(title=dict(text="Objects in orbit")),
+                               annotations=[dict(x=ty[-1], y=min(min(s["pred"]) for s in r["scores"]), xanchor="right", yanchor="bottom", showarrow=False,
+                                                 text="grey dotted = the other five methods", font=dict(size=10, color=T.INK3))]))
+    return fig
+
+
+def atm_al_split() -> go.Figure:
+    """How the 2025 aluminium oxide estimate is built: low, central and high mass assumptions, each split into
+    Starlink and other satellites. Bars from zero; Starlink in the Starlink blue, others lighter."""
+    al = next(r for r in data()["al2o3"] if r["year"] == 2025)
+    sl, other = al["starlink_reentries"], al["payload_reentries"] - al["starlink_reentries"]
+    k = 0.12
+    mass = {"Low": (260, 100), "Central": (575, 500), "High": (800, 1500)}
+    cases = list(mass)
+    sl_t = [sl * mass[c][0] * k / 1000 for c in cases]
+    ot_t = [other * mass[c][1] * k / 1000 for c in cases]
+    fig = go.Figure([
+        go.Bar(x=cases, y=sl_t, name=f"{sl} Starlink satellites", marker=dict(color=T.MEASURE),
+               customdata=[mass[c][0] for c in cases], hovertemplate="Starlink: %{y:.0f} t (assumed %{customdata} kg each)<extra>%{x}</extra>"),
+        go.Bar(x=cases, y=ot_t, name=f"{other} other satellites", marker=dict(color="#9cc5f2"),
+               customdata=[mass[c][1] for c in cases], text=[f"{a + b:.0f} t" for a, b in zip(sl_t, ot_t)], textposition="outside", cliponaxis=False,
+               textfont=dict(size=13, color=T.INK), hovertemplate="Other satellites: %{y:.0f} t (assumed %{customdata} kg each)<extra>%{x}</extra>"),
+    ])
+    fig.update_layout(T.layout(barmode="stack", bargap=0.35, showlegend=True, margin=dict(l=8, r=12, t=26, b=8),
+                               xaxis=dict(title=dict(text="Assumed satellite mass", font=dict(size=10, color=T.INK3))),
+                               yaxis=dict(title=dict(text="Aluminium oxide in 2025 (tonnes)"), range=[0, (sl_t[-1] + ot_t[-1]) * 1.15])))
+    return fig
+
+
 # ---------------------------------------------------------------- review round: new visuals
 REGIME_LABELS = {"LEO": "Low Earth orbit (below 2,000 km)", "MEO": "Medium Earth orbit", "GEO": "Geostationary",
                  "GSO inclined": "Geosynchronous, inclined", "HEO": "Highly elliptical", "Other": "Other"}
@@ -1148,7 +1193,7 @@ FIGURES = {
     "red_pca": red_pca, "red_corr": red_corr, "red_chi": red_chi, "red_chi_launch": red_chi_launch, "red_hist": red_hist,
     "red_kmeans": red_kmeans, "red_dendro": red_dendro, "red_parallel": red_parallel,
     "con_treemap": con_treemap, "con_regimes": con_regimes, "pk_compare": pk_compare, "crowd_heat": crowd_heat,
-    "fut_forecast": fut_forecast, "fut_accuracy": fut_accuracy, "pk_donut": pk_donut, "pk_overhead_donut": pk_overhead_donut,
+    "fut_forecast": fut_forecast, "fut_accuracy": fut_accuracy, "pk_donut": pk_donut, "pk_overhead_donut": pk_overhead_donut, "fut_backtest": fut_backtest, "atm_al_split": atm_al_split,
 }
 
 

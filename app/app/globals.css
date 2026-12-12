@@ -228,8 +228,10 @@ h5 { font-size: 13px; font-weight: 650; margin-bottom: 6px; }
 .end-f { gap: 4px; }
 .end-f b { font-size: 30px; line-height: 1.1; font-weight: 700; }
 .end-f p { margin: 0; font-size: 13px; color: var(--ink2); }
-.end-chart { grid-column: 1 / 4; }
-.end-lim { grid-column: 4; }
+.end-chart { grid-column: 1 / -1; }
+.end-lim { position: relative; font-size: 12.5px; color: var(--ink2); }
+.end-lim summary { cursor: pointer; color: #b26a00; font-weight: 600; }
+.end-lim ul { position: absolute; bottom: 22px; left: 0; z-index: 5; width: min(560px, 80vw); margin: 0; padding: 12px 12px 12px 28px; background: #fffaf0; border: 1px solid #f0d9a8; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
 .dash-f .final { font-size: 15px; font-weight: 600; }
 
 /* ---------------------------------------------------------------- smaller screens: cards stack, pages scroll */
