@@ -20,39 +20,24 @@ backend/api/main.py       stage 4   FastAPI: serves figures, KPIs and story text
 app/                      stage 5   Next.js + React dashboard
 ```
 
-## The story: one question per page
+## The story: one investigation in three chapters
 
-| Page | Question | Hero visual |
+This repository is the redesigned version of the dashboard (dark, documentary layout). The original stays in
+`hira-o/thepriceofconnection` and its live site is unchanged.
+
+| Page | Question | Main visuals |
 | --- | --- | --- |
-| Home | Title page | Live 3D globe of 16,927 working satellites, the three headline numbers |
-| 1 | How are satellites in space? | Live 3D globe (SGP4), growth since 1957, altitude bands |
-| 2 | What is Pakistan's contribution? | Live map of Pakistan's 7 working satellites, launch timeline, peers |
-| 3 | Satellites or cables? | World map of internet use with every submarine cable |
-| 4 | Impact on the atmosphere | Re-entries per year, alumina estimate, Starlink's share |
-| 5 | Can we safely send more? | Three launch paths to 2041, capacity lost to warming, biggest breakups |
-| Analysis | How did we reduce 70,000 records? (Lecture 5) | PCA with K-means, correlation heatmap, chi-square test |
-| Methods | How we know | Pipeline, every quality check, sources, limits, where each lecture is applied |
+| Overview | Satellites connect us. But what is the hidden price of that connection? | Live 3D globe, four numbers, the three chapters |
+| 1 Connectivity | How are satellites contributing to global connectivity? | Cable traffic share, cable map, Starlink share, internet use vs satellites (with income check), Pakistan's fleet and missions, satellites over Pakistan |
+| 2 Orbital crowding | How has satellite growth changed Earth's orbit? | Growth since 1957, what is in orbit, 50 km altitude shells, biggest breakups, 15-year launch scenarios |
+| 3 Atmosphere | What environmental questions arise when satellites re-enter? | Weather-observation satellites, re-entries, Starlink share, aluminium oxide with range, climate and capacity |
+| Conclusion | What the evidence shows | Three findings, three small multiples, limits |
+| Methods | How the evidence was produced | Six stages, statistical techniques, how to read the numbers, proposal audit, quality checks |
 
-## One message per page
-
-Every page has the same shape: the question, a one-line headline that answers it, three numbers and three charts
-(the hero chart on the left, two supporting charts on the right). A number shown as a KPI is not drawn again as a chart.
-Which KPIs and charts each page keeps is set in one place, `FOCUS` in `backend/viz/story.py`; the other figures stay
-available in `figures.py` and the API.
-
-## How the course lectures are applied
-
-| Lecture | Where it shows in the dashboard |
-| --- | --- |
-| 1 Introduction | Explanatory, not exploratory: one question and one message per page, three numbers and three charts, card titles state the finding |
-| 2a Types and principles | Each chart picked for its task family; colour-blind safe palette; red kept for alerts only; little text to read (people get confused by too many things) |
-| 3a Gestalt | Similarity: every page has the same layout and a type keeps its colour everywhere; figure/ground: Pakistan green, context grey |
-| 3b, 4 Preparation and cleaning | Notebooks use the six cleaning techniques; `clean_validate.py` logs every check on the Methods page |
-| 5 Data reduction | The Analysis page: correlation for redundancy, chi-square, PCA with K-means |
-| 7 What, why, how | The "ⓘ Why" button on every card shows the data abstraction, the {action, target} task and the marks and channels |
-| 12 Multivariate | PCA scatter; scatter with colour as a third variable |
-| 13 Time series | Line, stacked bar and area charts; hourly granularity for the over-Pakistan count |
-| Animation | Animation only where time is the variable, always with play and pause; 3D only where depth is data; soft transitions when slicers change |
+Every section follows the same order: heading, one sentence, chart, key finding, then expandable detail.
+Text lives in `backend/viz/story.py`; every number in it is computed from the processed data.
+Old links (`#space`, `#pakistan`, `#connected`, `#future`, `#reduction`, `#home`) still open the matching chapter.
+The proposal audit is in `docs/proposal_audit.md` and on the Methods page.
 
 ## Encoding rules (`backend/viz/theme.py`)
 
@@ -61,7 +46,7 @@ available in `figures.py` and the API.
 3. Hue only for identity, in one fixed order: blue, orange, aqua, yellow, then grey for "other".
 4. One hue from light to dark for ordered amounts; blue, grey and orange for signed values (red is kept for alerts).
 5. Focus and context: what the finding is about keeps its colour, the rest turns grey.
-6. Pakistan is always green (#0b7a3b), and nothing else is green.
+6. Pakistan is always green (#3ccf7e on the dark theme), and nothing else is green.
 7. 3D only where the third axis is real data (the globe; perigee, apogee and inclination; principal components).
 8. Animation only where time is the variable.
 

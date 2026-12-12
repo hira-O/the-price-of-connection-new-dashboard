@@ -1,58 +1,34 @@
 """
-story.py · the narrative layer. One page per research question, in the order of the story:
+story.py · the narrative layer: one investigation in three chapters, then a conclusion and the methods.
 
-  1 How are satellites in space?          what is up there, how fast it grew, where it sits, who owns it
-  2 What is Pakistan's contribution?      Pakistan's own fleet, and the foreign fleet over Pakistan
-  3 Satellites or cables?                 how the world is actually connected
-  4 Impact on the atmosphere              what burns up on the way down
-  5 Can we safely send more?              where the numbers are heading, and the limits
+  Overview      The big picture: the question, four numbers, the three chapters
+  1 Connectivity       How are satellites contributing to global connectivity? (and Pakistan's place in it)
+  2 Orbital crowding   How has the growth of satellite infrastructure changed Earth's orbital environment?
+  3 Atmosphere         What environmental questions arise when satellites re-enter the atmosphere?
+  Conclusion    What the research shows, and what it cannot show
+  Methods       How the evidence was produced, the proposal audit and how to read the numbers
 
-Every number in a headline, KPI or takeaway is computed here from the processed data,
-so text and charts can never disagree.
+Every number in a heading, stat or finding is computed here from the processed data, so text and charts cannot
+disagree. Text is kept short on purpose: one sentence before a chart, one finding after it, and the detail in
+expandable panels ("details") or in a stat's definition ("def", shown as a tooltip).
 """
 from __future__ import annotations
 
 from .design import design_for
-from .figures import data, fleet, pakistan_reference
+from .figures import data, fleet, pakistan_reference, weather_fleet
 
 
 def _n(x: float, d: int = 0) -> str:
     return f"{x:,.{d}f}"
 
 
-FOCUS = {
-    "space": {"kpis": ["Objects in orbit", "Working satellites", "Launched since 2020"],
-              "visuals": ["space_globe", "space_growth", "space_shells"],
-              "subtitles": {"space_globe": "Positions computed in real time · drag to rotate",
-                            "space_growth": "Objects in orbit each year · press Play",
-                            "space_shells": "Working satellites per 25 km of altitude · press Play"}},
-    "pakistan": {"kpis": ["Working Pakistani satellites", "Launched since 2025", "Overhead at any moment"],
-                 "visuals": ["pk_live", "pk_timeline", "pk_peers"],
-                 "subtitles": {"pk_live": "Where Pakistan's satellites are now, and their next orbit",
-                               "pk_timeline": "Every Pakistani satellite by launch date · filled = working today",
-                               "pk_peers": "Payloads ever launched"}},
-    "connected": {"kpis": ["Traffic through cables", "Submarine cables", "Pakistan online"],
-                  "visuals": ["con_map", "con_landing", "con_scatter"],
-                  "subtitles": {"con_map": "Share of people online, with every submarine cable",
-                                "con_landing": "% online, by number of cable landing points",
-                                "con_scatter": "Each dot is a country · colour = income group"}},
-    "atmosphere": {"kpis": ["Re-entries in 2025", "Alumina in 2025", "Starlink re-entries 2025"],
-                   "visuals": ["atm_reentries", "atm_al2o3", "atm_starlink_share"],
-                   "subtitles": {"atm_reentries": "Objects burning up each year, by type · press Play",
-                                 "atm_al2o3": "Aluminium oxide per year · band = low to high estimate",
-                                 "atm_starlink_share": "Starlink share of payload re-entries"}},
-    "future": {"kpis": ["2041, current pace", "Safe capacity lost by 2100", "Added vs removed, 2025"],
-               "visuals": ["fut_scenarios", "fut_capacity", "fut_events"],
-               "subtitles": {"fut_scenarios": "Objects in orbit under three launch paces · press Play",
-                             "fut_capacity": "Safe capacity left in 2100 under high emissions",
-                             "fut_events": "Fragments from the ten worst breakups"},
-               "takeaway": "To launch more safely: de-orbit satellites within five years, remove the worst debris, and keep constellations out of each other's shells."},
-    "reduction": {"kpis": ["Variance kept by 3 PCs", "Redundant field pairs", "Chi-square, type × zone"],
-                  "visuals": ["red_pca", "red_corr", "red_chi"],
-                  "subtitles": {"red_pca": "Six orbit fields reduced to three components · colour = K-means cluster · drag to rotate",
-                                "red_corr": "Pearson r between orbit fields",
-                                "red_chi": "Observed counts · colour = more (orange) or fewer (blue) than expected"}},
-}
+def V(vid: str, title: str, subtitle: str, source: str, size: str = "md") -> dict:
+    """A visual reference. size: lg (hero), md, sm (short strip)."""
+    v = {"id": vid, "title": title, "subtitle": subtitle, "source": source, "size": size}
+    dz = design_for(vid)
+    if dz:
+        v["design"] = dz
+    return v
 
 
 def build_story() -> dict:
@@ -62,297 +38,424 @@ def build_story() -> dict:
     fs = d["fleet_summary"]
     working = fs["active"]
     since_2020 = sum(1 for y in f["ly"] if y >= 2020) / len(f["ly"]) * 100
-    sb = d["shells_by_year"]
-    last = sb["frames"][-1]
-    tot = [sum(last["counts"][g][i] for g in sb["groups"]) for i in range(len(sb["bins"]))]
-    busiest = sb["bins"][tot.index(max(tot))]
+    groups = {g: sum(1 for x in f["g"] if x == i) for i, g in enumerate(f["groups"])}
+    starlink_w = groups["Starlink"]
 
     ref = pakistan_reference()
     pk_active = len(d["pk_sats"])
     foreign_over = fs["over_pk_track"] - sum(1 for s in d["pk_sats"] if s["track"])
-    al20 = next(r for r in d["al2o3"] if r["year"] == 2020)
-    top10_share = sum(e["debris_in_orbit"] for e in d["top_debris"]) / pop["Debris"] * 100
-    us = next(o for o in d["owners"] if o["OWNER"] == "US")
-    us_share = us["payloads_in_orbit"] / pop["Payload"] * 100
     pk_hours = d["pk_hours"]
     pk_avg = sum(h["inside_avg"] for h in pk_hours) / len(pk_hours)
     pk_vis = sum(h["visible_avg"] for h in pk_hours) / len(pk_hours)
     recent = [r for r in ref if r["launch_date"] >= "2025-01-01"]
     pkc = next(c for c in d["countries"] if c["iso3"] == "PAK")
     india = next(c for c in d["countries"] if c["iso3"] == "IND")
+    roles = {r["role"] for r in ref}
 
     lp_countries = sum(1 for c in d["countries"] if c["landing_points"] > 0)
     no_lp = len(d["countries"]) - lp_countries
-    lg = {g["group"]: g for g in d["landing_groups"]}
-    lg_none = next(g for name, g in lg.items() if name.startswith("None"))
+    lg_none = next(g for g in d["landing_groups"] if g["group"].startswith("None"))
     lg_top = d["landing_groups"][-1]
+    corr = d["corr"]
+    w = {g["income"]: g for g in d["wealth"]["groups"]}
+
+    shells = d["altitude_shells"]
+    top_shell = max(shells, key=lambda r: r["count"])
+    deb_shells = [r for r in shells if 750 <= r["shell_low_km"] < 900]
+    deb_share_hi = sum(r["Debris"] for r in deb_shells) / sum(r["count"] for r in deb_shells) * 100
+    top10_share = sum(e["debris_in_orbit"] for e in d["top_debris"]) / pop["Debris"] * 100
+    fy = d["top_debris"][0]
+    fl25 = next(r for r in d["flows"] if r["year"] == 2025)
+    sc = {s["key"]: s for s in d["scenarios"]["scenarios"]}
+    sa = d["scenarios"]["assumptions"]
 
     re25 = next(r for r in d["reentries"] if r["year"] == 2025)
+    re_peak = max(d["reentries"], key=lambda r: r["total"])
+    assert re25["Payload"] == max(r["Payload"] for r in d["reentries"]), "payload re-entry record claim no longer holds"
     al = {r["year"]: r for r in d["al2o3"]}
-    al25 = al[2025]
-    cum_mid = sum(r["al2o3_mid_t"] for r in d["al2o3"] if r["year"] >= 2000)
-    cum_lo = sum(r["al2o3_low_t"] for r in d["al2o3"] if r["year"] >= 2000)
-    cum_hi = sum(r["al2o3_high_t"] for r in d["al2o3"] if r["year"] >= 2000)
+    al25, al20 = al[2025], al[2020]
     sl_share = al25["starlink_reentries"] / al25["payload_reentries"] * 100
-
-    top_site = max(d["sites"], key=lambda r: r["launches"])
+    cap = d["climate"]["capacity_reduction_2100_%"]
+    wx = weather_fleet()
+    wx_gov = sum(r["n"] for r in wx if r["kind"] == "Government")
+    wx_geo = sum(r["n"] for r in wx if r["orbit"] == "Geostationary")
+    spire = sum(r["n"] for r in wx if r["programme"].startswith("Spire"))
 
     cm = d["corr_matrix"]
     redundant = [(cm["features"][i], cm["features"][j], cm["r"][i][j]) for i in range(len(cm["r"])) for j in range(i + 1, len(cm["r"]))
                  if abs(cm["r"][i][j]) >= 0.9]
-    pca_ev = sum(d["pca3"]["explained_variance"]) * 100
+    pca = d["pca3"]
+    pca_ev = sum(pca["explained_variance"]) * 100
     oc, ccl, chi = d["orbit_clusters"], d["country_clusters"], d["chi"]
     pk_group = next(p["name"] for p in ccl["profiles"] if str(p["cluster"]) == str(ccl["pakistan_cluster"]))
     big = max(oc["profiles"], key=lambda p: p["n"])
 
-    sc = {s["key"]: s for s in d["scenarios"]["scenarios"]}
-    cap = d["climate"]["capacity_reduction_2100_%"]
-    fl25 = next(r for r in d["flows"] if r["year"] == 2025)
-    fy = d["top_debris"][0]
+    # ------------------------------------------------------------------ overview
+    overview = {
+        "kicker": "An investigation in three chapters",
+        "question": "Satellites connect us. But what is the hidden price of that connection?",
+        "lede": "Follow the evidence from the signal in your phone to the metal that burns up in the upper air.",
+        "stats": [
+            {"value": _n(working), "label": "working satellites", "def": "Satellites in CelesTrak's active element sets on 7 Dec 2026 that our pipeline could propagate (16,928 listed, 1 dropped). Different from the 20,468 payloads in orbit, which include satellites that no longer work."},
+            {"value": f"{starlink_w / working * 100:.0f}%", "label": "of them are Starlink", "def": f"{_n(starlink_w)} of the {_n(working)} working satellites carry a STARLINK name."},
+            {"value": _n(pop["total"]), "label": "objects tracked in orbit", "def": "Every object in CelesTrak's satellite catalogue (SATCAT) still in orbit on 5 Dec 2026: payloads, rocket bodies, debris and unknown objects."},
+            {"value": _n(re25["total"]), "label": "objects re-entered in 2025", "def": f"All catalogued objects whose decay date is in 2025. Of these, {_n(re25['Payload'])} were payloads (satellites)."},
+        ],
+        "chapters": [
+            {"id": "connectivity", "n": 1, "title": "Connectivity", "line": "Who satellites connect, and who they fly over"},
+            {"id": "crowding", "n": 2, "title": "Orbital crowding", "line": "What fills Earth's orbit, and how fast"},
+            {"id": "atmosphere", "n": 3, "title": "Atmospheric impact", "line": "What watches the air, and what burns up in it"},
+        ],
+        "link": "More connection means more launches. More launches crowd orbit. Everything in low orbit eventually falls back and burns up in the atmosphere.",
+    }
 
-    pages = [
-        {
-            "id": "space", "n": 1, "tab": "Satellites in space",
-            "question": "How are satellites in space?",
-            "headline": f"{_n(pop['total'])} objects circle Earth, and {since_2020:.0f}% of today's working satellites went up after 2020",
-            "takeaway": f"Orbit used to fill slowly and mostly with junk. Since 2019 megaconstellations have changed the shape of the curve: "
-                        f"payloads are now {pop['Payload'] / pop['total'] * 100:.0f}% of everything up there, packed into a few narrow altitude bands.",
-            "kpis": [
-                {"label": "Objects in orbit", "value": _n(pop["total"]), "note": f"SATCAT, {k['as_of']}"},
-                {"label": "Working satellites", "value": _n(working), "note": "cleaned GP element sets"},
-                {"label": "Launched since 2020", "value": f"{since_2020:.0f}%", "note": "of working satellites"},
-                {"label": "Debris pieces", "value": _n(pop["Debris"]), "note": f"{pop['Debris'] / pop['total'] * 100:.1f}% of all objects"},
-                {"label": "Starlink", "value": _n(k["starlink_in_orbit"]), "note": f"{k['starlink_share_of_payloads_%']}% of payloads"},
-            ],
-            "visuals": [
-                {"id": "space_globe", "area": "hero", "title": "Every working satellite, live",
-                 "subtitle": "Positions computed every moment with SGP4 from the cleaned element sets · drag to rotate", "source": "CelesTrak GP"},
-                {"id": "space_composition", "area": "a", "title": f"Payloads are {pop['Payload'] / pop['total'] * 100:.0f}% of what is up there; debris is {pop['Debris'] / pop['total'] * 100:.0f}%",
-                 "subtitle": "Objects in orbit by type, today", "source": "CelesTrak SATCAT"},
-                {"id": "space_growth", "area": "b", "title": "Growth was slow for 60 years, then turned sharply after 2019",
-                 "subtitle": "Objects in orbit at the end of each year · press Play", "source": "CelesTrak SATCAT"},
-                {"id": "space_shells", "area": "c", "title": f"The {busiest} to {busiest + 25} km band is the most crowded",
-                 "subtitle": "Working satellites per 25 km of altitude, by launch year · press Play", "source": "CelesTrak SATCAT and GP"},
-                {"id": "space_owners", "area": "d", "title": f"The United States owns {us_share:.0f}% of payloads in orbit",
-                 "subtitle": "Payloads in orbit, ten largest owners", "source": "CelesTrak SATCAT"},
-            ],
-        },
-        {
-            "id": "pakistan", "n": 2, "tab": "Pakistan",
-            "question": "What is Pakistan's contribution?",
-            "headline": f"Pakistan runs {pk_active} working satellites, while {_n(foreign_over)} foreign ones cross its sky every day",
-            "takeaway": f"Pakistan's own fleet is small but growing fast: {len(recent)} launches since January 2025, including PAUSAT-1, built at Air University. "
-                        f"Above the country, though, about {pk_avg:.0f} foreign satellites are overhead at any moment, most of them Starlink.",
-            "kpis": [
-                {"label": "Working Pakistani satellites", "value": str(pk_active), "note": "in the active element sets", "tone": "pakistan"},
-                {"label": "Launched since 1990", "value": str(len(ref)), "note": f"{pkc['payloads_ever']} under Pakistan's catalogue owner code", "tone": "pakistan"},
-                {"label": "Launched since 2025", "value": str(len(recent)), "note": "in 16 months", "tone": "pakistan"},
-                {"label": "Foreign satellites crossing", "value": _n(foreign_over), "note": f"per day, {fs['over_pk_track'] / working * 100:.0f}% of the working fleet crosses"},
-                {"label": "Overhead at any moment", "value": f"{pk_avg:.1f}", "note": f"{pk_vis:.0f} above 10° from Islamabad"},
-            ],
-            "visuals": [
-                {"id": "pk_live", "area": "hero", "title": "Pakistan's satellites, live",
-                 "subtitle": "Current positions and the next 100 minutes of each ground track (SGP4)", "source": "CelesTrak GP"},
-                {"id": "pk_timeline", "area": "a", "title": "From one satellite in 1990 to a burst of launches since 2025",
-                 "subtitle": "Every Pakistani satellite by launch date and role · filled = working today", "source": "KeepTrack, SUPARCO, nanosats.eu"},
-                {"id": "pk_peers", "area": "b", "title": f"Pakistan has launched {pkc['payloads_ever']}; India has launched {india['payloads_ever']}",
-                 "subtitle": "Payloads ever launched, counted the same way for every country (SATCAT owner code)", "source": "CelesTrak SATCAT"},
-                {"id": "pk_hourly", "area": "c", "title": f"About {pk_avg:.0f} satellites are over Pakistan at any hour",
-                 "subtitle": "Average count with the ground point inside the border, 24 h SGP4 run at 20 s steps", "source": "CelesTrak GP, Natural Earth"},
-                {"id": "pk_table", "area": "d", "title": "The working fleet",
-                 "subtitle": "Orbit from the cleaned element sets · over Pakistan = crossed the border in 24 h", "source": "CelesTrak GP"},
-            ],
-        },
-        {
-            "id": "connected", "n": 3, "tab": "Satellites or cables",
-            "question": "Is the world connected through satellites or cables?",
-            "headline": "Cables carry about 99% of international internet traffic; satellites reach the places cables cannot",
-            "takeaway": f"{_n(d['cables']['n'])} submarine cables land in {lp_countries} countries. Countries with more landings are more online "
-                        f"(median {lg_top['median']:.0f}% against {lg_none['median']:.0f}% with none), while launching satellites tracks internet use "
-                        f"only loosely (r = {d['corr']['pearson_r']:.2f}). Satellites matter most for the {no_lp} places without a cable.",
-            "kpis": [
-                {"label": "Submarine cables", "value": _n(d["cables"]["n"]), "note": "TeleGeography"},
-                {"label": "Landing points", "value": _n(len(d["landing_points"])), "note": f"in {lp_countries} countries"},
-                {"label": "Traffic through cables", "value": "≈ 99%", "note": "of international traffic, UN News 2026"},
-                {"label": "Without a cable landing", "value": str(no_lp), "note": "countries and territories"},
-                {"label": "Pakistan online", "value": f"{pkc['internet_pct']:.1f}%", "note": f"{pkc['landing_points']} landing points, Karachi", "tone": "pakistan"},
-            ],
-            "visuals": [
-                {"id": "con_map", "area": "hero", "title": "The internet runs along the sea floor",
-                 "subtitle": "Share of people online, with every submarine cable route and landing point", "source": "World Bank, TeleGeography"},
-                {"id": "con_traffic", "area": "a", "title": "Cables, not satellites, carry the world's traffic",
-                 "subtitle": "Share of international internet traffic", "source": "UN News (2026)"},
-                {"id": "con_landing", "area": "b", "title": "More cable landings, more people online",
-                 "subtitle": "Internet use by number of landing points · box = middle half of countries", "source": "World Bank, TeleGeography"},
-                {"id": "con_scatter", "area": "c", "title": "Launching satellites tracks internet use only loosely",
-                 "subtitle": "Each dot is a country · colour = income group", "source": "World Bank, CelesTrak SATCAT"},
-            ],
-        },
-        {
-            "id": "atmosphere", "n": 4, "tab": "Atmosphere",
-            "question": "What is their impact on the atmosphere?",
-            "headline": f"Re-entries reached {_n(re25['total'])} in 2025, leaving roughly {al25['al2o3_mid_t']:.0f} tonnes of alumina in the upper air",
-            "takeaway": f"Satellites burn up on the way down, and aluminium in their bodies turns to aluminium oxide that can stay high in the atmosphere. "
-                        f"Starlink alone was {sl_share:.0f}% of payload re-entries in 2025. The amounts are estimates with wide ranges: SATCAT has no mass, "
-                        f"so each satellite type gets a published mass range.",
-            "kpis": [
-                {"label": "Re-entries in 2025", "value": _n(re25["total"]), "note": f"{_n(re25['Payload'])} of them payloads"},
-                {"label": "Starlink re-entries 2025", "value": _n(al25["starlink_reentries"]), "note": f"{sl_share:.0f}% of payload re-entries"},
-                {"label": "Alumina in 2025", "value": f"≈ {al25['al2o3_mid_t']:.0f} t", "note": f"range {al25['al2o3_low_t']:.0f} to {al25['al2o3_high_t']:.0f} t"},
-                {"label": "Alumina since 2000", "value": f"≈ {_n(cum_mid)} t", "note": f"range {_n(cum_lo)} to {_n(cum_hi)} t"},
-                {"label": "Factor used", "value": "0.12 kg/kg", "note": "30 kg per 250 kg satellite, Ferreira et al. 2024"},
-            ],
-            "visuals": [
-                {"id": "atm_reentries", "area": "hero", "title": "What goes up now comes down in record numbers",
-                 "subtitle": "Objects re-entering each year, by type · press Play", "source": "CelesTrak SATCAT decay dates"},
-                {"id": "atm_al2o3", "area": "a", "title": f"Alumina from re-entries rose about {al25['al2o3_mid_t'] / al20['al2o3_mid_t']:.0f} times in five years",
-                 "subtitle": "Aluminium oxide per year · band = published low to high range", "source": "SATCAT, Ferreira et al. 2024"},
-                {"id": "atm_starlink_share", "area": "b", "title": "Starlink is now most of what burns up",
-                 "subtitle": "Starlink share of payload re-entries", "source": "CelesTrak SATCAT"},
-                {"id": "atm_cumulative", "area": "c", "title": "The total keeps adding up",
-                 "subtitle": "Aluminium oxide since 2000, running total", "source": "SATCAT, Ferreira et al. 2024"},
-                {"id": "atm_sites", "area": "d", "title": f"{top_site['site_key']} launched the most rockets; failure rates differ by site",
-                 "subtitle": "Every launch site to 2020 · bubble = launches · colour = share that failed", "source": "Kaggle, All Space Missions from 1957"},
-            ],
-        },
-        {
-            "id": "future", "n": 5, "tab": "The future",
-            "question": "How safely can we send more satellites in the future?",
-            "headline": f"At today's pace orbit holds about {_n(sc['current']['mid'][-1])} objects by 2041, while warming could cut safe space by {cap['low']} to {cap['high']}%",
-            "takeaway": f"Every year now adds far more than it removes (+{_n(fl25['added'])} against {_n(-fl25['removed'])} in 2025). "
-                        f"Old breakups such as the {fy['parent_name'].title()} test still leave {_n(fy['debris_in_orbit'])} fragments up there, and a warming "
-                        f"climate thins the upper air that drags debris down. Launching more safely needs disposal at end of life, debris removal and shell limits.",
-            "kpis": [
-                {"label": "2041, slow pace", "value": _n(sc["slow"]["mid"][-1]), "note": f"range {_n(sc['slow']['low'][-1])} to {_n(sc['slow']['high'][-1])}"},
-                {"label": "2041, current pace", "value": _n(sc["current"]["mid"][-1]), "note": f"range {_n(sc['current']['low'][-1])} to {_n(sc['current']['high'][-1])}"},
-                {"label": "2041, fast pace", "value": _n(sc["fast"]["mid"][-1]), "note": f"range {_n(sc['fast']['low'][-1])} to {_n(sc['fast']['high'][-1])}"},
-                {"label": "Safe capacity lost by 2100", "value": f"{cap['low']}–{cap['high']}%", "note": "200 to 1,000 km, MIT 2025"},
-                {"label": "Added vs removed, 2025", "value": f"+{_n(fl25['net'])}", "note": f"{_n(fl25['added'])} in, {_n(-fl25['removed'])} out"},
-            ],
-            "visuals": [
-                {"id": "fut_scenarios", "area": "hero", "title": "Three launch paths to 2041",
-                 "subtitle": "Stock and flow model · band = lowest to highest yearly exit rate seen 2021 to 2025 · press Play", "source": "CelesTrak SATCAT, own model"},
-                {"id": "fut_capacity", "area": "a", "title": "Warming could shrink safe capacity to a third or a half",
-                 "subtitle": "Share of today's safe capacity left in 2100 under high emissions", "source": "Parker and Linares (2025), MIT"},
-                {"id": "fut_flows", "area": "b", "title": "Launches now outrun re-entries by thousands a year",
-                 "subtitle": "Objects added and re-entered each year", "source": "CelesTrak SATCAT"},
-                {"id": "fut_debris3d", "area": "c", "title": "Debris already fills the busiest orbits",
-                 "subtitle": "10,000 objects sampled by type · perigee, apogee, inclination · drag to rotate", "source": "CelesTrak SATCAT"},
-                {"id": "fut_events", "area": "d", "title": f"Ten breakups left {top10_share:.0f}% of today's debris",
-                 "subtitle": "Catalogued fragments from each event", "source": "CelesTrak SATCAT"},
-            ],
-            "actions": [
-                {"title": "Dispose at end of life", "text": "De-orbit within five years of mission end, not 25."},
-                {"title": "Remove the worst debris", "text": "A few large dead objects drive most collision risk."},
-                {"title": "Coordinate the shells", "text": "Share orbit data so constellations avoid the same bands."},
-                {"title": "Count the air too", "text": "Plan capacity for a thinner, re-entry polluted upper air."},
-            ],
-        },
-    ]
-    pages.append({
-        "id": "reduction", "n": 6, "tab": "Data reduction", "label": "Analysis · Lecture 5",
-        "question": "How did we reduce 70,000 records to patterns we can see?",
-        "headline": f"Three components keep {pca_ev:.0f}% of what six orbit fields say, so the charts can show less without losing meaning",
-        "takeaway": f"Following Lecture 5: correlation found redundant fields ({len(redundant)} pairs with |r| ≥ 0.9, so one of each pair was dropped), "
-                    f"chi-square showed object type and orbit zone are related (V = {chi['cramers_v']:.2f}), histograms and aggregation turned rows into "
-                    f"yearly and per-band counts, and clustering grouped orbits and countries. Pakistan falls in the \"{pk_group}\" country group.",
-        "kpis": [
-            {"label": "Variance kept by 3 PCs", "value": f"{pca_ev:.0f}%", "note": "dimensionality reduction (PCA)"},
-            {"label": "Redundant field pairs", "value": str(len(redundant)), "note": "Pearson |r| ≥ 0.9"},
-            {"label": "Chi-square, type × zone", "value": f"{chi['chi2']:,.0f}", "note": f"dof {chi['dof']}, p < 0.001, V = {chi['cramers_v']:.2f}"},
-            {"label": "Orbit-shape clusters (K-means)", "value": str(oc["k"]), "note": f"largest: {big['name'].lower()}, {big['share'] * 100:.0f}%"},
-            {"label": "Country groups (Ward)", "value": str(ccl["k"]), "note": f"Pakistan: {pk_group.lower()}", "tone": "pakistan"},
+    # ------------------------------------------------------------------ chapter 1
+    connectivity = {
+        "id": "connectivity", "n": 1, "tab": "Connectivity",
+        "title": "How we are connected",
+        "question": "How are satellites contributing to global connectivity?",
+        "stats": [
+            {"value": "≈ 99%", "label": "of international internet traffic goes through undersea cables", "def": "Cited figure from UN News (2026), not computed from our data. Satellites and other links carry the rest."},
+            {"value": f"{starlink_w / working * 100:.0f}%", "label": "of working satellites are Starlink", "def": f"{_n(starlink_w)} of {_n(working)} satellites in CelesTrak's active list (7 Dec 2026)."},
+            {"value": f"{pkc['internet_pct']:.1f}%", "label": "of people in Pakistan use the internet", "def": f"World Bank indicator IT.NET.USER.ZS, latest year available ({pkc['year']}).", "tone": "pakistan"},
         ],
-        "visuals": [
-            {"id": "red_pca", "area": "hero", "title": f"Three components keep {pca_ev:.0f}% of what six orbit fields say",
-             "subtitle": f"Lecture 5 · dimensionality reduction: PCA on {d['pca3']['clusters'][0]['n'] + d['pca3']['clusters'][1]['n'] + d['pca3']['clusters'][2]['n']:,} objects in orbit, 5,000 shown · colour = K-means (k = 3) · drag to rotate",
-             "source": "CelesTrak SATCAT, scikit-learn"},
-            {"id": "red_corr", "area": "a", "title": "Apogee, period and mean altitude carry the same information",
-             "subtitle": "Lecture 5 · redundancy: Pearson r between numeric fields", "source": "CelesTrak SATCAT, pandas"},
-            {"id": "red_chi", "area": "e", "title": "Debris and rocket bodies sit in different zones than payloads",
-             "subtitle": "Lecture 5 · chi-square test: cell = observed count, colour = observed minus expected", "source": "CelesTrak SATCAT, SciPy"},
-            {"id": "red_kmeans", "area": "b", "title": f"On orbit shape alone, the elbow bends at k = {oc['k']}",
-             "subtitle": f"Lecture 5 · K-means on altitude, inclination, eccentricity ({oc['n']:,} sampled): inertia and silhouette for k = 2 to 10", "source": "CelesTrak SATCAT, scikit-learn"},
-            {"id": "red_dendro", "area": "c", "title": f"Countries fall into {ccl['k']} connection groups",
-             "subtitle": "Lecture 5 · hierarchical clustering: Ward linkage on internet use, income, cables and satellites", "source": "World Bank, TeleGeography, SATCAT, SciPy"},
-            {"id": "red_hist", "area": "d", "title": "A histogram turns thousands of orbits into one shape",
-             "subtitle": "Lecture 5 · numerosity reduction: low orbit objects in 10 km altitude bins", "source": "CelesTrak SATCAT"},
-            {"id": "red_chi_launch", "area": "f", "title": "Launches fail far less often than they used to",
-             "subtitle": "Lecture 5 · chi-square test: mission outcome by launch era", "source": "Kaggle, All Space Missions from 1957, SciPy"},
-            {"id": "red_parallel", "area": "g", "title": "Internet use, income and cables move together; satellites set a few countries apart",
-             "subtitle": "Lecture 12 · parallel coordinates: one line per country, coloured by its group · drag along an axis to brush",
-             "source": "World Bank, TeleGeography, CelesTrak SATCAT"},
+        "sections": [
+            {"id": "cables", "title": "Cables carry the traffic. Satellites fill the gaps.",
+             "lede": "How internet traffic actually crosses borders.",
+             "layout": "stack",
+             "visuals": [V("con_traffic", "Nearly all international traffic travels under the sea", "Share of international internet traffic", "UN News (2026)", "xs"),
+                         V("con_map", f"{_n(d['cables']['n'])} submarine cables connect the world's coasts", "Share of people online, with every cable route · toggle layers", "World Bank, TeleGeography", "lg")],
+             "finding": f"Cables land in {lp_countries} countries and territories. Satellites matter most for the {no_lp} with no landing point, and for remote areas inside connected ones.",
+             },
+            {"id": "starlink", "title": f"One operator runs two in three working satellites",
+             "lede": "Who owns the working fleet in orbit today.",
+             "layout": "wide",
+             "visuals": [V("con_constellations", f"Starlink: {_n(starlink_w)} of {_n(working)} working satellites", "Working satellites by constellation, 7 Dec 2026", "CelesTrak GP (active)", "sm")],
+             "finding": f"Starlink alone is {starlink_w / working * 100:.0f}% of the working fleet. The next largest, OneWeb, has {groups['OneWeb'] / working * 100:.0f}%; Amazon's Kuiper and China's two megaconstellations are just starting.",
+             "details": [{"title": "Why two satellite counts appear in this project",
+                          "body": [f"{_n(working)} is the number of working satellites: CelesTrak's list of active element sets (16,928 rows on 7 Dec 2026, one dropped because it could not be propagated).",
+                                   f"{_n(pop['Payload'])} is the number of payloads in orbit in the satellite catalogue (5 Dec 2026). It includes satellites that have stopped working but have not re-entered.",
+                                   "Both are correct. They measure different things, two days apart, so the difference (about 3,500) is only an approximate count of dead payloads."]}],
+             },
+            {"id": "access", "title": "Internet use follows wealth more than satellites",
+             "lede": "Do countries that launch more satellites have more people online?",
+             "layout": "split",
+             "visuals": [V("con_scatter", f"A weak positive link: r = {corr['pearson_r']:.2f}", "Each dot is a country · colour = World Bank income group", "World Bank, CelesTrak SATCAT"),
+                         V("con_landing", "More cable landings, more people online", "% online by number of cable landing points · box = middle half", "World Bank, TeleGeography")],
+             "finding": f"Across {corr['n']} countries the link is weak (Spearman ρ = {corr['spearman_rho']:.2f}). Inside each income group it shrinks further, to between {w['Low income']['spearman']:.2f} and {w['High income']['spearman']:.2f}.",
+             "note": {"kind": "caution", "text": "Correlation, not cause. Richer, more developed countries both launch more satellites and have more people online; national wealth is the likely common driver."},
+             "details": [{"title": "How the wealth check was done",
+                          "body": ["Countries were split into the four World Bank income groups and the Spearman correlation was recomputed inside each group.",
+                                   f"Low income {w['Low income']['spearman']:.2f} (n = {w['Low income']['n']}), lower middle {w['Lower middle income']['spearman']:.2f} (n = {w['Lower middle income']['n']}), upper middle {w['Upper middle income']['spearman']:.2f} (n = {w['Upper middle income']['n']}), high {w['High income']['spearman']:.2f} (n = {w['High income']['n']}).",
+                                   f"Cable landings show a similar, slightly weaker link with internet use (r = {corr['cables_r']:.2f}). Median internet use is {lg_none['median']:.0f}% in countries with no landing point and {lg_top['median']:.0f}% in the most connected group."]}],
+             },
+            {"id": "pakistan", "title": "Pakistan: a small fleet, growing fast",
+             "lede": "Pakistan's own satellites: when they launched and what they do.",
+             "layout": "split",
+             "visuals": [V("pk_timeline", f"{len(recent)} launches since January 2025", "Every Pakistani satellite by launch date · filled = working today", "KeepTrack, SUPARCO, nanosats.eu"),
+                         V("pk_roles", "Mostly Earth observation; no weather satellite yet", "Pakistani satellites by mission type", "KeepTrack, SUPARCO, nanosats.eu")],
+             "finding": f"Pakistan runs {pk_active} working satellites: one for communications, the rest for imaging, technology and teaching. It has launched {pkc['payloads_ever']} payloads under its catalogue code; India has launched {india['payloads_ever']}.",
+             "extra": [V("pk_peers", f"Pakistan {pkc['payloads_ever']}, India {india['payloads_ever']}", "Payloads ever launched, by SATCAT owner code", "CelesTrak SATCAT", "sm")],
+             "details": [{"title": "Mission types, as used here",
+                          "body": ["Communications: relays TV, phone and broadband signals (PakSat-MM1 in geostationary orbit).",
+                                   "Remote sensing (Earth observation): imaging the ground for mapping, agriculture and disasters (PRSS-1, the PRSC series).",
+                                   "Technology demonstration: tests equipment in orbit (Badr-B, PakTES-1A). Student: university-built cubesats (PAUSAT-1 from Air University, iCube-1).",
+                                   "Meteorological: none. Pakistan has no dedicated weather satellite in the list; Earth-observation images can support weather work but are not weather satellites.",
+                                   "Two satellites launched in 2025 and 2026 (PRSC-HS1, PRSC-EO2) are not yet identified in the public catalogue, so they are counted but cannot be tracked."]}],
+             },
+            {"id": "overhead", "title": "Overhead is not the same as online",
+             "lede": "How many satellites are geometrically above Pakistan, hour by hour.",
+             "layout": "split",
+             "visuals": [V("pk_hourly", f"About {pk_avg:.0f} satellites are above Pakistan at any moment", "Average count with the ground point inside the border, 24 h SGP4 run", "CelesTrak GP, Natural Earth"),
+                         V("pk_live", "Pakistan's own satellites, live", "Current positions and the next 100 minutes of each ground track", "CelesTrak GP", "md")],
+             "finding": f"In 24 hours, {_n(foreign_over)} foreign satellites pass over Pakistan's territory. Most are Starlink, because its orbits cross these latitudes.",
+             "note": {"kind": "caution", "text": "These counts are geometry only. A satellite passing overhead is not necessarily providing internet or any other service to Pakistan: that needs a licence, ground stations and user equipment, which this data does not show."},
+             "details": [{"title": "How 'over Pakistan' was computed",
+                          "body": ["Every working satellite was propagated with SGP4 for 24 hours from 7 Dec 2026 06:00 UTC in 20-second steps, and its ground point tested against the Natural Earth border of Pakistan.",
+                                   f"Inside the border at any moment: {pk_avg:.1f} on average. Above 10° elevation from Islamabad (visible in the sky): {pk_vis:.0f} on average.",
+                                   "An earlier notebook export had 9,249 satellites crossing in 24 h; the pipeline re-ran the check at a finer time step and got 15,508, which replaced it (logged in docs/pipeline_log.txt)."]}],
+             "table": "pk_table",
+             },
         ],
-    })
+        "takeaway": "Satellites fill the gaps that cables leave, and to do it, thousands more go up every year.",
+        "next": {"id": "crowding", "label": "Where do they all go? Chapter 2: Orbital crowding"},
+    }
+
+    # ------------------------------------------------------------------ chapter 2
+    crowding = {
+        "id": "crowding", "n": 2, "tab": "Orbital crowding",
+        "title": "How crowded is Earth's orbit?",
+        "question": "How has the growth of satellite infrastructure changed Earth's orbital environment?",
+        "filters": True,
+        "stats": [
+            {"value": _n(pop["total"]), "label": "objects tracked in orbit", "def": "SATCAT objects still in orbit on 5 Dec 2026. Only objects large enough to be tracked (roughly 10 cm and up in low orbit) are catalogued."},
+            {"value": _n(pop["Debris"]), "label": "pieces of debris", "def": f"Objects SATCAT labels as debris: fragments from breakups, collisions and released parts. {pop['Debris'] / pop['total'] * 100:.0f}% of all tracked objects."},
+            {"value": _n(top_shell["count"]), "label": f"objects in the {top_shell['shell_low_km']}–{top_shell['shell_low_km'] + 50} km shell", "def": f"The most crowded 50 km altitude shell: {top_shell['count'] / pop['total'] * 100:.0f}% of every tracked object in orbit, {top_shell['Payload'] / top_shell['count'] * 100:.0f}% of them payloads."},
+        ],
+        "sections": [
+            {"id": "growth", "title": "Sixty years of slow growth, then a sharp turn",
+             "lede": "Objects in orbit at the end of each year since Sputnik, by type.",
+             "layout": "wide",
+             "visuals": [V("space_growth", "The curve bends after 2019", "Objects in orbit at the end of each year · press Play", "CelesTrak SATCAT", "lg")],
+             "finding": f"{since_2020:.0f}% of today's working satellites were launched in 2020 or later. Two events, the 2007 anti-satellite test and the 2009 collision, added thousands of debris pieces at once.",
+             "details": [{"title": "What is counted",
+                          "body": ["Every object in CelesTrak's satellite catalogue (SATCAT) that was in orbit at the end of each year: launched by then and not yet decayed.",
+                                   "Payload: a satellite or spacecraft, working or not. Rocket body: a spent upper stage. Debris: fragments and released parts. Unknown: not yet classified.",
+                                   f"SATCAT lists {_n(k['objects_catalogued'])} objects ever catalogued; {_n(pop['total'])} are still in orbit. Objects too small to track are not included."]}],
+             },
+            {"id": "composition", "title": "Working satellites are a minority of what is up there",
+             "lede": "Everything in orbit today, by type.",
+             "layout": "wide",
+             "visuals": [V("space_composition", f"{_n(working)} working satellites among {_n(pop['total'])} objects", "Objects in orbit by type · payload bar split into working and no longer working", "CelesTrak SATCAT and GP", "sm")],
+             "finding": f"Payloads are {pop['Payload'] / pop['total'] * 100:.0f}% of tracked objects, but only about {working / pop['total'] * 100:.0f}% are working satellites. Debris ({pop['Debris'] / pop['total'] * 100:.0f}%) and rocket bodies ({pop['Rocket body'] / pop['total'] * 100:.0f}%) make up most of the rest.",
+             },
+            {"id": "shells", "title": f"The {top_shell['shell_low_km']}–{top_shell['shell_low_km'] + 50} km shell is the most crowded",
+             "lede": "Tracked objects by altitude, in 50 km shells.",
+             "layout": "wide",
+             "visuals": [V("crowd_shells", f"{_n(top_shell['count'])} objects in one 50 km shell", "Tracked objects per 50 km shell, 150 to 2,000 km, by type · hover for density", "CelesTrak SATCAT", "lg")],
+             "finding": f"Almost all of the busiest shell is payloads, mainly Starlink (median altitude 463 km). Higher up, between 750 and 900 km, {deb_share_hi:.0f}% of objects are debris: old breakups that will stay for decades.",
+             "details": [{"title": "Explore: how the band filled, launch year by launch year",
+                          "figure": V("space_shells", "Working satellites per 25 km band", "By constellation and launch year · press Play", "CelesTrak SATCAT and GP", "md")},
+                         {"title": "Objects per unit volume",
+                          "body": [f"Dividing each shell's count by its volume gives a density. The {top_shell['shell_low_km']}–{top_shell['shell_low_km'] + 50} km shell holds about {top_shell['density']:.0f} objects per billion km³, the highest of any shell.",
+                                   "Density is shown in each bar's hover. Shells are 50 km thick and measured from mean altitude (average of perigee and apogee)."]}],
+             },
+            {"id": "debris", "title": "A few events created much of the debris",
+             "lede": "The ten breakups that left the most catalogued fragments.",
+             "layout": "wide",
+             "visuals": [V("fut_events", f"Ten breakups account for {top10_share:.0f}% of today's debris", "Catalogued fragments from each event: still in orbit and already re-entered", "CelesTrak SATCAT", "md")],
+             "finding": f"The 2007 {fy['parent_name'].title()} anti-satellite test alone still leaves {_n(fy['debris_in_orbit'])} fragments in orbit.",
+             },
+            {"id": "future", "title": "Fifteen years ahead: three launch scenarios",
+             "lede": "What happens to the number of objects in orbit if launches slow down, hold steady, or keep growing.",
+             "layout": "split",
+             "visuals": [V("fut_scenarios", "Projections to 2041, not predictions", "Stock and flow model · band = range of yearly exit rates seen 2021–25 · press Play", "CelesTrak SATCAT, own model", "lg"),
+                         V("fut_flows", "Launches now outrun re-entries", "Objects added and re-entered each year", "CelesTrak SATCAT")],
+             "finding": f"At the 2023–25 launch pace, the model gives about {_n(sc['current']['mid'][-1])} objects in 2041 (range {_n(sc['current']['low'][-1])}–{_n(sc['current']['high'][-1])}). If launches fall back to the 2015–19 pace, the number falls to about {_n(sc['slow']['mid'][-1])}.",
+             "note": {"kind": "caution", "text": "These are conditional scenarios from a simple model, not forecasts. They ignore collisions, new breakups, solar activity and policy changes."},
+             "details": [{"title": "Assumptions behind the scenarios",
+                          "body": [f"Start: {_n(sa['start_stock'])} objects in orbit at the end of {sa['start_year']}.",
+                                   "Each year: next stock = this stock × (1 − exit rate) + objects added.",
+                                   f"Exit rate: share of objects that re-entered each year 2021–25; mean {sa['exit_rate_mid'] * 100:.1f}%, band from {sa['exit_rate_low'] * 100:.1f}% to {sa['exit_rate_high'] * 100:.1f}%.",
+                                   f"Slow: {_n(sa['added_per_year_slow'])} objects added a year (2015–19 average). Current: {_n(sa['added_per_year_current'])} a year (2023–25 average). Fast: the current pace growing 10% a year, an illustrative assumption.",
+                                   f"In 2025, {_n(fl25['added'])} objects were added and {_n(-fl25['removed'])} re-entered."]},
+                         {"title": "Explore: the debris cloud in 3D",
+                          "figure": V("fut_debris3d", "Debris already fills the busiest orbits", "10,000 objects sampled by type · perigee, apogee, inclination · drag to rotate", "CelesTrak SATCAT", "md")}],
+             },
+        ],
+        "takeaway": "Most of what goes up eventually comes down, and it does not vanish when it does.",
+        "next": {"id": "atmosphere", "label": "What happens on the way down? Chapter 3: Atmosphere"},
+    }
+
+    # ------------------------------------------------------------------ chapter 3
+    atmosphere = {
+        "id": "atmosphere", "n": 3, "tab": "Atmosphere",
+        "title": "The environmental cost",
+        "question": "What environmental questions arise when satellites re-enter Earth's atmosphere?",
+        "filters": True,
+        "stats": [
+            {"value": _n(re25["total"]), "label": "objects re-entered in 2025", "def": "All catalogued objects with a 2025 decay date: payloads, rocket bodies, debris and unknown."},
+            {"value": _n(re25["Payload"]), "label": "of them were satellites", "def": f"Payload re-entries in 2025. {_n(al25['starlink_reentries'])} were Starlink ({sl_share:.0f}%). This is a subset of the {_n(re25['total'])}, not a different count."},
+            {"value": f"≈ {al25['al2o3_mid_t']:.0f} t", "label": f"aluminium oxide, model estimate (range {al25['al2o3_low_t']:.0f}–{al25['al2o3_high_t']:.0f} t)", "def": "Estimated from the number of satellites that re-entered, assumed satellite masses and a published conversion factor. Not a measurement of the atmosphere."},
+        ],
+        "sections": [
+            {"id": "weather", "title": "First, satellites watch the atmosphere",
+             "lede": "Weather forecasting depends on satellites that observe clouds, temperature and moisture.",
+             "layout": "wide",
+             "visuals": [V("atm_weather", f"About {wx_gov} government weather satellites, plus commercial constellations", "Weather-observation satellites in the working list, by programme", "CelesTrak GP, programme names", "md")],
+             "finding": f"{wx_geo} satellites in geostationary orbit image the weather continuously over fixed regions; polar and low-orbit satellites measure temperature and moisture worldwide. Commercial constellations add radio-occultation soundings: Tianmu-1 in the chart, plus {spire} Spire LEMUR satellites that also track ships and aircraft (not shown).",
+             "note": {"kind": "info", "text": "This is satellites observing weather. It is a different question from the effects satellites themselves may have on the atmosphere, which the rest of this chapter looks at."},
+             "details": [{"title": "How weather satellites were identified",
+                          "body": ["CelesTrak's curated weather list could not be downloaded for this build, so programmes were matched by name in the working list (for example GOES, Meteosat, Himawari, Fengyun, MetOp, NOAA/JPSS, Meteor-M).",
+                                   "The list is conservative and may miss small or newly launched weather satellites. Spire's LEMUR satellites also track ships and aircraft, so they are reported separately as multi-use and left out of the chart.",
+                                   "Pakistan has no dedicated weather satellite among its seven working satellites."]}],
+             },
+            {"id": "reentries", "title": "Satellite re-entries are at a record high",
+             "lede": "Objects re-entering the atmosphere each year, by type.",
+             "layout": "wide",
+             "visuals": [V("atm_reentries", f"{_n(re25['total'])} objects in 2025, {_n(re25['Payload'])} of them satellites", "Objects re-entering each year, by type · press Play", "CelesTrak SATCAT decay dates", "lg")],
+             "finding": f"{_n(re25['Payload'])} satellites re-entered in 2025, the most in any year. All objects together peaked earlier, at {_n(re_peak['total'])} in {re_peak['year']}, when debris from the 2021 Cosmos 1408 anti-satellite test fell back. The 2025 total of {_n(re25['total'])} also includes {_n(re25['Debris'])} debris pieces and {_n(re25['Rocket body'])} rocket bodies.",
+             },
+            {"id": "starlink", "title": "Starlink is now most of what burns up",
+             "lede": "Starlink's share of satellites re-entering each year.",
+             "layout": "wide",
+             "visuals": [V("atm_starlink_share", f"{sl_share:.0f}% of satellite re-entries in 2025", "Starlink share of payload re-entries", "CelesTrak SATCAT", "sm")],
+             "finding": "Starlink satellites are designed to de-orbit within about five years, so a large fleet means a steady stream of re-entries.",
+             },
+            {"id": "alumina", "title": "An estimated 73 tonnes of aluminium oxide in 2025",
+             "lede": "How much aluminium oxide those satellite re-entries may have released.",
+             "layout": "wide",
+             "visuals": [V("atm_al2o3", f"≈ {al25['al2o3_mid_t']:.0f} t in 2025, range {al25['al2o3_low_t']:.0f}–{al25['al2o3_high_t']:.0f} t", "Aluminium oxide per year · line = central estimate · band = range from assumed masses", "SATCAT, Ferreira et al. (2024)", "md")],
+             "finding": f"The central estimate rose about {al25['al2o3_mid_t'] / al20['al2o3_mid_t']:.0f} times between 2020 and 2025, following the rise in satellite re-entries. The range is wide because satellite masses are not in the catalogue.",
+             "note": {"kind": "caution", "text": "Model-based estimate, not a direct atmospheric measurement. Effects on the ozone layer are an open research question."},
+             "details": [{"title": "How the estimate is calculated",
+                          "body": ["Conversion factor: about 30 kg of aluminium oxide per 250 kg satellite, i.e. 0.12 kg per kg of satellite (Ferreira et al. 2024, AGU).",
+                                   "SATCAT has no mass column, so each re-entering satellite gets an assumed mass: Starlink 260 / 575 / 800 kg, OneWeb 147 / 150 / 150 kg, all other satellites 100 / 500 / 1,500 kg (low / central / high).",
+                                   f"2025: {_n(al25['payload_reentries'])} satellites re-entered ({_n(al25['starlink_reentries'])} Starlink). Low {al25['al2o3_low_t']:.1f} t, central {al25['al2o3_mid_t']:.1f} t, high {al25['al2o3_high_t']:.1f} t.",
+                                   "Only satellites (payloads) are counted. Rocket bodies and debris also re-enter but are left out, so the estimate is incomplete in that direction."]},
+                         {"title": "Explore: the running total since 2000",
+                          "figure": V("atm_cumulative", "The total keeps adding up", "Aluminium oxide since 2000, running total with range", "SATCAT, Ferreira et al. (2024)", "md")}],
+             },
+            {"id": "capacity", "title": "A changing climate may shrink safe orbital capacity",
+             "lede": "Greenhouse gases cool and thin the upper atmosphere, so debris falls back more slowly.",
+             "layout": "wide",
+             "visuals": [V("fut_capacity", f"{cap['low']}–{cap['high']}% less capacity by 2100 in a high-emission scenario", "Satellites that can be sustained at 200–1,000 km, relative to a year-2000 atmosphere", "Parker and Linares (2025), MIT", "sm")],
+             "finding": "With less drag, debris lingers longer and collision risk rises, so fewer satellites can be operated safely in the same space.",
+             "note": {"kind": "caution", "text": "A published projection under one emissions scenario, not a guaranteed outcome and not computed from our data."},
+             "details": [{"title": "Scenario, source and definition",
+                          "body": ["Source: Parker and Linares (2025), MIT, published in Nature Sustainability.",
+                                   "Orbital capacity here means the number of satellites that can be kept in 200–1,000 km while the debris population stays stable, without runaway collisions.",
+                                   f"Rising CO₂ cools and contracts the thermosphere, reducing the drag that clears debris. Under high-emission scenarios the study finds a {cap['low']}–{cap['high']}% reduction by 2100 compared with a year-2000 atmosphere. Lower-emission scenarios give smaller reductions."]}],
+             },
+        ],
+        "takeaway": "The atmosphere is where the price of connection ends up: measured in re-entries, estimated in tonnes, still uncertain in effect.",
+        "next": {"id": "conclusion", "label": "Bringing it together: Conclusion"},
+    }
+
+    # ------------------------------------------------------------------ conclusion
+    conclusion = {
+        "id": "conclusion", "tab": "Conclusion",
+        "title": "What the evidence shows",
+        "visual": V("end_chain", "Launches, crowding and re-entries all jumped after 2019", "Three series from the same catalogue, 2000–2026 · dotted line = 2019, first Starlink batch · 2026 is a partial year", "CelesTrak SATCAT", "md"),
+        "findings": [
+            {"n": 1, "title": "Connectivity", "value": f"{starlink_w / working * 100:.0f}%", "text": f"of the {_n(working)} working satellites belong to one constellation, while cables still carry about 99% of international traffic."},
+            {"n": 2, "title": "Orbital crowding", "value": _n(pop["total"]), "text": f"tracked objects in orbit, with {_n(top_shell['count'])} packed into the {top_shell['shell_low_km']}–{top_shell['shell_low_km'] + 50} km shell."},
+            {"n": 3, "title": "Atmosphere", "value": _n(re25["total"]), "text": f"objects re-entered in 2025; the satellites among them released an estimated {al25['al2o3_low_t']:.0f}–{al25['al2o3_high_t']:.0f} t of aluminium oxide."},
+        ],
+        "limits": [
+            "The satellite and internet-use link is a correlation across countries, not a cause.",
+            "Satellites above Pakistan show geometry, not service.",
+            "Aluminium oxide is a model estimate with a wide range; its atmospheric effects are still being studied.",
+            "The 2041 numbers are conditional scenarios from a simple model; the capacity loss is a published projection.",
+            "2026 is a partial year in every time series (data to 5 December 2026).",
+        ],
+        "message": "The question is no longer whether satellites connect us. It is whether we understand the cost of that connection.",
+    }
+
+    # ------------------------------------------------------------------ methods
     methods = {
-        "id": "methods", "n": 7, "tab": "Methods",
-        "question": "How we know",
-        "headline": "Every number comes from a Python pipeline that checks itself",
-        "takeaway": "Stage 1 notebooks download and clean the raw sources. Stage 2 audits every table and re-derives orbits with SGP4. "
-                    "Stage 3 builds every chart in Python; this dashboard only draws them.",
-        "pipeline": [
-            {"step": "Collect", "text": "CelesTrak SATCAT and GP, TeleGeography cables, World Bank internet use, Kaggle launches", "where": "notebooks 01 to 03"},
-            {"step": "Clean", "text": "Types, duplicates, physical range rules, name standardisation, missing internet years set to missing, not zero", "where": "notebooks 01 to 04"},
-            {"step": "Validate", "text": "49 checks: SGP4 propagation, Kepler cross-check, stock and flow identities, chi-square recomputed", "where": "backend/pipeline/clean_validate.py"},
-            {"step": "Visualise", "text": "Every chart built with Plotly in Python, colours and order fixed in one theme", "where": "backend/viz/figures.py"},
-            {"step": "Serve", "text": "FastAPI returns figures, KPIs and story text as JSON; Next.js and React lay them out", "where": "backend/api, app/"},
+        "id": "methods", "tab": "Methods",
+        "title": "How the evidence was produced",
+        "question": "Six stages, from raw catalogue to chart. Open any stage for the detail.",
+        "stages": [
+            {"n": 1, "title": "Data collection", "summary": "Five public sources, downloaded in Python.",
+             "details": ["CelesTrak SATCAT (about 71,000 objects) and the active GP element sets (16,928 satellites).",
+                         "TeleGeography submarine cable routes and landing points; World Bank internet use by country.",
+                         "Kaggle 'All Space Missions from 1957' for launch sites and outcomes (to August 2020).",
+                         "Published factors: Ferreira et al. (2024) for aluminium oxide, Parker and Linares (2025) for capacity, UN News (2026) for cable traffic.",
+                         "Where: notebooks 01 to 03."]},
+            {"n": 2, "title": "Data cleaning", "summary": "Types, duplicates, impossible values and missing years.",
+             "details": ["Dates and numbers parsed; duplicate catalogue numbers removed; country and owner names standardised.",
+                         "Physical range rules: eccentricity in [0, 1), inclination in [0°, 180°], perigee not above apogee.",
+                         "Missing internet-use years kept as missing, never filled with zero.",
+                         "49 automated checks in backend/pipeline/clean_validate.py; every result is in the quality table below."]},
+            {"n": 3, "title": "Data integration", "summary": "Joining catalogue, orbits, countries and cables.",
+             "details": ["Element sets joined to SATCAT by NORAD catalogue number.",
+                         "SATCAT owner codes mapped to ISO country codes to join World Bank and cable data.",
+                         "Pakistan's reference list (KeepTrack, SUPARCO, nanosats.eu) joined by NORAD number for roles and builders."]},
+            {"n": 4, "title": "Data transformation", "summary": "From rows to yearly, per-shell and per-country tables.",
+             "details": ["Mean altitude = (perigee + apogee) / 2; orbit zones LEO, MEO, GEO, HEO.",
+                         "Yearly stock of objects in orbit, rebuilt from launch and decay dates since 1957.",
+                         "50 km and 25 km altitude shells; density per billion km³ of shell volume.",
+                         "SGP4 propagation of every working satellite for 24 hours (20 s steps) to find passes over Pakistan."]},
+            {"n": 5, "title": "Statistical analysis", "summary": "Correlation, chi-square, PCA and clustering, each for a reason.",
+             "techniques": True},
+            {"n": 6, "title": "Visualization and interpretation", "summary": "Python builds every chart; the site lays them out.",
+             "details": ["Every chart is built with Plotly in Python (backend/viz/figures.py), with one theme for colours and order.",
+                         "Bar and area charts always start at zero; red is never used for data, only for alerts.",
+                         "Each chart's ⓘ button gives its chart family, data, task and encoding (Lecture 7: what, why, how).",
+                         "Next.js and React lay the charts out and run the live globe and Pakistan map with satellite.js."]},
+        ],
+        "techniques": [
+            {"name": "Correlation (Pearson and Spearman)",
+             "variables": "Payloads launched per country vs % of people online; and the numeric orbit fields against each other.",
+             "why": "To test whether satellite activity goes with internet use, and to find redundant orbit fields before PCA.",
+             "result": f"Weak link with internet use (r = {corr['pearson_r']:.2f}, ρ = {corr['spearman_rho']:.2f}, n = {corr['n']}), almost gone within income groups. {len(redundant)} orbit field pairs with |r| ≥ 0.9 (apogee, period and mean altitude say the same thing).",
+             "figure": V("red_corr", "Apogee, period and mean altitude carry the same information", "Pearson r between orbit fields", "CelesTrak SATCAT, pandas", "md")},
+            {"name": "Chi-square test of independence",
+             "variables": "Object type (payload, rocket body, debris, unknown) × orbit zone, for objects in orbit.",
+             "why": "To test whether different kinds of object sit in different orbits.",
+             "result": f"χ² = {chi['chi2']:,.0f}, {chi['dof']} degrees of freedom, p < 0.001, Cramér's V = {chi['cramers_v']:.2f} (n = {_n(chi['n'])}): a real but moderate association.",
+             "figure": V("red_chi", "Debris and rocket bodies sit in different zones than payloads", "Observed counts · colour = more (orange) or fewer (blue) than expected", "CelesTrak SATCAT, SciPy", "md")},
+            {"name": "Principal component analysis (PCA)",
+             "variables": "Six orbit fields: apogee, perigee, period, inclination, eccentricity, launch year (standardised).",
+             "why": "To reduce six correlated fields to a few axes that can be seen in one chart.",
+             "result": f"Three components keep {pca_ev:.0f}% of the variance ({pca['explained_variance'][0] * 100:.0f}%, {pca['explained_variance'][1] * 100:.0f}% and {pca['explained_variance'][2] * 100:.0f}%).",
+             "figure": V("red_pca", f"Three components keep {pca_ev:.0f}% of the variance", "Objects on the first three components · colour = K-means cluster · drag to rotate", "CelesTrak SATCAT, scikit-learn", "md")},
+            {"name": "K-means clustering",
+             "variables": f"Log mean altitude, inclination and eccentricity for {_n(oc['n'])} sampled objects.",
+             "why": "To group orbits by shape without labelling them by hand.",
+             "result": f"The elbow bends at k = {oc['k']} (silhouette {oc['silhouette'][oc['ks'].index(oc['k'])]:.2f}). The largest group is '{big['name'].lower()}' ({big['share'] * 100:.0f}%); the others are low-inclination low orbit, navigation and transfer orbits, and the geostationary belt.",
+             "figure": V("red_kmeans", f"Choosing k: the elbow bends at k = {oc['k']}", "Inertia and silhouette for k = 2 to 10", "CelesTrak SATCAT, scikit-learn", "md")},
+            {"name": "Hierarchical clustering (Ward)",
+             "variables": "Countries: % online, income group, log cable landings, log satellites launched (standardised).",
+             "why": "To see which countries share a connectivity profile.",
+             "result": f"{ccl['k']} country groups. Pakistan falls in '{pk_group.lower()}'.",
+             "figure": V("red_dendro", f"Countries fall into {ccl['k']} connection groups", "Ward linkage, truncated tree · dashed line = cut", "World Bank, TeleGeography, SATCAT", "md")},
+        ],
+        "consistency": [
+            {"topic": "Working satellites vs payloads in orbit", "numbers": f"{_n(working)} vs {_n(pop['Payload'])}", "status": "Verified, different measures",
+             "text": f"{_n(working)} = CelesTrak active element sets (16,928 rows, one dropped as unpropagatable), 7 Dec 2026. {_n(pop['Payload'])} = SATCAT payloads still in orbit, working or not, 5 Dec 2026."},
+            {"topic": "Re-entries in 2025", "numbers": f"{_n(re25['total'])} vs {_n(re25['Payload'])}", "status": "Verified, one is a subset",
+             "text": f"{_n(re25['total'])} = all object types with a 2025 decay date. {_n(re25['Payload'])} = the payloads (satellites) among them."},
+            {"topic": "Aluminium oxide in 2025", "numbers": f"≈ {al25['al2o3_mid_t']:.0f} t ({al25['al2o3_low_t']:.0f}–{al25['al2o3_high_t']:.0f} t)", "status": "Verified, model estimate",
+             "text": "Recomputed from 1,108 payload re-entries, the stated mass ranges and 0.12 kg/kg. Not a measurement."},
+            {"topic": "Safe orbital capacity", "numbers": f"{cap['low']}–{cap['high']}% by 2100", "status": "Cited projection",
+             "text": "Published result for high-emission scenarios, 200–1,000 km, relative to a year-2000 atmosphere. Not recomputed here."},
+            {"topic": "Satellites over Pakistan", "numbers": f"{_n(fs['over_pk_track'])} in 24 h; ≈ {pk_avg:.0f} at a time", "status": "Verified, geometry only",
+             "text": "Recomputed with SGP4 at 20 s steps (an earlier export said 9,249). Says nothing about who receives service."},
+            {"topic": "Satellites and internet use", "numbers": f"r = {corr['pearson_r']:.2f}", "status": "Verified, not causal",
+             "text": "Weak, and mostly explained by national income."},
+            {"topic": "Cable share of traffic", "numbers": "≈ 99%", "status": "Cited, not computed",
+             "text": "UN News (2026); TeleGeography (2023) discusses the same claim. Our cable data has routes, not traffic."},
+        ],
+        "audit": [
+            {"q": "Global satellite connectivity and cables vs satellite internet", "status": "Fully implemented", "where": "Connectivity · Cables, Starlink",
+             "note": "Cable traffic share is a cited figure; our cable data gives routes and landings, not traffic volumes."},
+            {"q": "Satellites passing over Pakistan, position vs coverage", "status": "Fully implemented", "where": "Connectivity · Overhead is not the same as online",
+             "note": "Re-validated with SGP4; the page states that overhead does not mean service."},
+            {"q": "Satellite population vs internet use across countries", "status": "Fully implemented", "where": "Connectivity · Internet use follows wealth",
+             "note": "Income-group check added to address confounding."},
+            {"q": "Pakistan's launches, missions, purposes and capabilities", "status": "Fully implemented", "where": "Connectivity · Pakistan",
+             "note": "Mission types added. Two 2025–26 satellites are not yet in the public catalogue: requires data validation."},
+            {"q": "Orbital population since 1957: working satellites, rocket bodies, debris", "status": "Fully implemented", "where": "Orbital crowding · Growth, Composition, Shells, Debris",
+             "note": "Working vs non-working payload split uses two lists two days apart (approximate)."},
+            {"q": "Fifteen-year forecasts under launch scenarios", "status": "Fully implemented", "where": "Orbital crowding · Fifteen years ahead",
+             "note": "Simple stock and flow model with stated assumptions; collisions and solar cycle not modelled."},
+            {"q": "Orbital capacity and climate change", "status": "Partially implemented", "where": "Atmosphere · Capacity",
+             "note": "Shown as the published MIT result; not modelled with our own data."},
+            {"q": "Aluminium oxide from re-entries", "status": "Fully implemented", "where": "Atmosphere · Aluminium oxide",
+             "note": "Mass ranges for 'other satellites' are broad assumptions: requires data validation if better masses become available."},
+            {"q": "Satellite weather observation", "status": "Partially implemented", "where": "Atmosphere · Satellites watch the atmosphere",
+             "note": "Weather satellites identified by name in the working list. Launch-day weather vs launch failure (Open-Meteo) is missing: that data was never collected."},
         ],
         "sources": [
             {"name": "CelesTrak SATCAT", "use": "every catalogued object: type, owner, launch, decay, orbit"},
-            {"name": "CelesTrak GP element sets", "use": "working satellites, live positions with SGP4"},
+            {"name": "CelesTrak GP element sets", "use": "working satellites, live positions with SGP4, weather satellites by name"},
             {"name": "TeleGeography Submarine Cable Map", "use": "cable routes and landing points"},
-            {"name": "World Bank IT.NET.USER.ZS", "use": "share of people using the internet"},
+            {"name": "World Bank IT.NET.USER.ZS and income groups", "use": "share of people using the internet; wealth check"},
             {"name": "Kaggle, All Space Missions from 1957", "use": "launch outcomes and sites, to August 2020"},
             {"name": "Ferreira et al. (2024), AGU", "use": "aluminium oxide per kilogram re-entering"},
-            {"name": "Parker and Linares (2025), MIT", "use": "safe capacity loss under climate change"},
+            {"name": "Parker and Linares (2025), MIT, Nature Sustainability", "use": "safe capacity loss under climate change"},
             {"name": "UN News (2026)", "use": "share of international traffic carried by cables"},
-            {"name": "KeepTrack, SUPARCO, nanosats.eu", "use": "Pakistani satellite launch details"},
+            {"name": "KeepTrack, SUPARCO, nanosats.eu", "use": "Pakistani satellite launch details and roles"},
         ],
-        "limits": [
-            "Satellites against internet use is a correlation across countries, not a cause.",
-            "SATCAT has no mass column, so alumina is an estimate with a range, not a measurement.",
-            "2026 is a partial year in every time series (data to 5 December 2026).",
-            "The scenario model is a simple stock and flow projection, not a collision simulation.",
-            "Two Pakistani satellites launched in 2025 and 2026 are not yet identified in the public catalogue.",
+        "lectures": [
+            {"lecture": "1 · Introduction", "use": "Explanatory story: one question per chapter, one finding per chart"},
+            {"lecture": "2a · Types and principles", "use": "Chart picked for its task; colour-blind safe palette; red kept for alerts; little text"},
+            {"lecture": "3a · Gestalt", "use": "Same layout on every chapter; a type keeps its colour everywhere; Pakistan always green"},
+            {"lecture": "3b, 4 · Preparation and cleaning", "use": "Stages 2 to 4 above; the quality table"},
+            {"lecture": "5 · Data reduction", "use": "Correlation, chi-square, PCA, K-means, hierarchical clustering, aggregation into shells and years"},
+            {"lecture": "7 · What, why, how", "use": "The ⓘ note on every chart"},
+            {"lecture": "12 · Multivariate", "use": "PCA scatter, small multiples in the conclusion"},
+            {"lecture": "13 · Time series", "use": "Growth, re-entries, scenarios, hourly passes"},
+            {"lecture": "Animation", "use": "Only where time is the variable, always with play and pause"},
         ],
     }
-    # ------------------------------------------------------------------ focus
-    # One message per page, readable at first glance (Lecture 1: explanatory, not exploratory; "concentrate on the
-    # information your audience needs"; pixels and attention are the scarcest resources. Lecture 2a: people have
-    # limited memory and get confused by too many things, so minimise reading and build a clear visual hierarchy).
-    # Every page keeps its headline, three numbers and three charts in the same layout (Gestalt similarity, Lecture 3a).
-    # A number that is already a KPI is not drawn again as a chart, and the headline is not repeated as a takeaway.
-    for p in pages:
-        f = FOCUS.get(p["id"])
-        if not f:
-            continue
-        by_label = {k["label"]: k for k in p["kpis"]}
-        p["kpis"] = [by_label[label] for label in f["kpis"]]
-        by_id = {v["id"]: v for v in p["visuals"]}
-        p["visuals"] = [{**by_id[vid], "area": area, "subtitle": f.get("subtitles", {}).get(vid, by_id[vid]["subtitle"])}
-                        for vid, area in zip(f["visuals"], ["hero", "a", "b"])]
-        p["takeaway"] = f.get("takeaway")
-        p.pop("actions", None)
 
-    for p in pages:
-        for v in p["visuals"]:
-            dz = design_for(v["id"])
-            if dz:
-                v["design"] = dz
-    methods["lectures"] = [
-        {"lecture": "1 · Introduction", "use": "Explanatory, not exploratory: one question and one message per page, three numbers and three charts, card titles state the finding"},
-        {"lecture": "2a · Types and principles", "use": "Each chart picked for its task family (comparison, composition, distribution, relationship, geospatial); colour-blind safe palette, red kept for alerts; little text to read"},
-        {"lecture": "3a · Gestalt principles", "use": "Similarity: every page has the same layout and a type keeps its colour everywhere. Figure/ground: Pakistan green, context grey"},
-        {"lecture": "3b · Data preparation", "use": "Dataset and attribute types written in each card's 'Why this chart' note (tables, networks, fields, geometry)"},
-        {"lecture": "4 · Cleaning and wrangling", "use": "Notebooks 01 to 03 apply the six techniques; the validation stage logs every check, shown on the left"},
-        {"lecture": "5 · Data reduction", "use": "Data reduction page: correlation for redundancy, chi-square, PCA with K-means. Aggregation, sampling and clustering also shape the other pages"},
-        {"lecture": "7 · What, why, how", "use": "Every card's 'Why this chart' note gives the data abstraction, the {action, target} task, and the marks and channels"},
-        {"lecture": "12 · Multivariate", "use": "PCA scatter (dimensionality reduction), scatter with colour for a third variable"},
-        {"lecture": "13 · Time series", "use": "Line, stacked bar and area charts for trends; hourly granularity for the over-Pakistan count"},
-        {"lecture": "Animation", "use": "Animation only where time is the variable, always with play and pause; 3D only where depth is data; soft transitions when slicers change"},
-    ]
     return {"title": "The Price of Connection", "team": "OrbitX · Malaika Salam, Hira Naseer, Malaika Noor",
-            "course": "Data Visualization · BSDS-F-24-A · Air University Islamabad", "as_of": d["as_of"], "pages": pages, "methods": methods}
+            "course": "Data Visualization · BSDS-F-24-A · Air University Islamabad", "as_of": d["as_of"],
+            "overview": overview, "chapters": [connectivity, crowding, atmosphere], "conclusion": conclusion, "methods": methods}
 
 
 def pakistan_table() -> list[dict]:

@@ -490,7 +490,7 @@ def fut_scenarios() -> go.Figure:
             md = [start["in_orbit"]] + s["mid"][:k]
             out.append(go.Scatter(x=x + x[::-1], y=hi + lo[::-1], fill="toself", fillcolor=_rgba(col, 0.14), line=dict(width=0),
                                   hoverinfo="skip", showlegend=False))
-            out.append(go.Scatter(x=x, y=md, mode="lines", name=s["key"].capitalize() + " launch pace", line=dict(color=col, width=2.4),
+            out.append(go.Scatter(x=x, y=md, mode="lines", name={"slow": "Slow", "current": "Current", "fast": "Fast"}[s["key"]] + ": " + s["label"].replace("Launches ", "").replace("2015 to 2019", "2015–19").replace("2023 to 2025", "2023–25"), line=dict(color=col, width=2.4),
                                   hovertemplate=f"{s['label']}<br>%{{x}}: %{{y:,.0f}}<extra></extra>"))
         return out
 
@@ -501,7 +501,11 @@ def fut_scenarios() -> go.Figure:
                  font=dict(size=11, color=T.INK)) for s in sc["scenarios"]]
     fig.update_layout(T.layout(showlegend=True, hovermode="x unified", margin=dict(l=8, r=52, t=26, b=58),
                                xaxis=dict(range=[1990, yrs[-1] + 0.5]), yaxis=dict(range=[0, top], title=dict(text="Objects in orbit")),
-                               annotations=anns, **T.play_controls(yrs, "Year ", 200)))
+                               legend=dict(orientation="v", x=0.01, y=0.99, xanchor="left", yanchor="top", bgcolor=T.LABEL_BG),
+                               shapes=[dict(type="line", x0=start["year"], x1=start["year"], yref="paper", y0=0, y1=1, line=dict(color=T.INK3, width=1, dash="dot"))],
+                               annotations=anns + [dict(x=start["year"], y=1, yref="paper", xanchor="left", yanchor="top", xshift=4, showarrow=False,
+                                                        text="projection →", font=dict(size=10, color=T.INK3))],
+                               **T.play_controls(yrs, "Year ", 200)))
     return fig
 
 
@@ -814,8 +818,8 @@ def crowd_shells() -> go.Figure:
     k = max(range(len(sh)), key=lambda i: sh[i]["count"])
     top = sh[k]
     fig = go.Figure([go.Bar(x=x, y=[r[t] for r in sh], name=t, width=46, marker=dict(color=T.TYPE_COLORS[t], line=dict(width=0)), meta={"type": t},
-                            customdata=[[r["shell_low_km"], r["shell_low_km"] + 50] for r in sh],
-                            hovertemplate=f"{t}: %{{y:,}}<extra>%{{customdata[0]}}–%{{customdata[1]}} km</extra>")
+                            customdata=[[r["shell_low_km"], r["shell_low_km"] + 50, r["density"]] for r in sh],
+                            hovertemplate=f"{t}: %{{y:,}}<extra>%{{customdata[0]}}–%{{customdata[1]}} km · all types %{{customdata[2]:.0f}} per billion km³</extra>")
                      for t in ["Payload", "Rocket body", "Debris", "Unknown"]])
     fig.update_layout(T.layout(barmode="stack", bargap=0, showlegend=True, hovermode="x unified", margin=dict(l=8, r=12, t=26, b=8),
                                xaxis=dict(range=[150, 2000], dtick=250, title=dict(text="Altitude shell (km)")),
@@ -844,13 +848,12 @@ def end_chain() -> go.Figure:
         ("2 · Objects in orbit", [r["year"] for r in pop], [r["total"] for r in pop], T.TYPE_COLORS["Debris"]),
         ("3 · Objects re-entering per year", [r["year"] for r in reen], [r["total"] for r in reen], T.WARM),
     ]
-    fig = make_subplots(rows=1, cols=3, horizontal_spacing=0.07, subplot_titles=[r[0] for r in rows])
+    def v25(x, y):
+        return dict(zip(x, y)).get(2025)
+    fig = make_subplots(rows=1, cols=3, horizontal_spacing=0.07, subplot_titles=[f"{r[0]} · 2025: {_fmt(v25(r[1], r[2]))}" for r in rows])
     for i, (name, x, y, col) in enumerate(rows, start=1):
         fig.add_scatter(x=x, y=y, mode="lines", line=dict(color=col, width=2.2), fill="tozeroy", fillcolor=_rgba(col, 0.14), name=name,
                         hovertemplate="%{x}: %{y:,}<extra></extra>", row=1, col=i)
-        last = [(a, b) for a, b in zip(x, y) if a <= 2025][-1]
-        fig.add_annotation(x=last[0], y=last[1], text=f"{last[0]}: {_fmt(last[1])}", showarrow=False, xanchor="right", yanchor="bottom",
-                           font=dict(size=11, color=T.INK), row=1, col=i)
         fig.add_vline(x=2019, line=dict(color=T.INK3, width=1, dash="dot"), row=1, col=i)
     fig.update_layout(T.layout(margin=dict(l=8, r=8, t=30, b=8), hovermode="x"))
     for i in range(1, 4):
@@ -859,9 +862,94 @@ def end_chain() -> go.Figure:
     for a in fig.layout.annotations:
         if a.text and a.text[0].isdigit() and "·" in a.text:
             a.font = dict(size=12, color=T.INK2)
-    fig.add_annotation(xref="paper", yref="paper", x=1, y=-0.02, xanchor="right", yanchor="top", showarrow=False,
-                       text="dotted line: 2019, first Starlink batch · 2026 is a partial year", font=dict(size=10, color=T.INK3))
-    fig.update_layout(margin=dict(b=30))
+    return fig
+
+
+# Weather-observation satellites in the working list. CelesTrak's curated "weather" group could not be downloaded for this
+# build, so programmes are matched by name. The list is deliberately conservative: only programmes whose main job is
+# observing weather (imagers, sounders, radio occultation). Spire's LEMUR satellites also carry ship and aircraft
+# tracking, which is why they are a separate, labelled bar.
+WEATHER_PROGRAMMES = [
+    # (label, orbit, operator kind, name prefixes)
+    ("GOES / EWS-G (USA)", "Geostationary", "Government", ("GOES ", "EWS-G")),
+    ("Meteosat / MTG (Europe)", "Geostationary", "Government", ("METEOSAT", "MTG-")),
+    ("Fengyun 2 and 4 (China)", "Geostationary", "Government", ("FENGYUN 2", "FENGYUN 4")),
+    ("Himawari (Japan)", "Geostationary", "Government", ("HIMAWARI",)),
+    ("Elektro-L (Russia)", "Geostationary", "Government", ("ELEKTRO-L",)),
+    ("INSAT-3D series (India)", "Geostationary", "Government", ("INSAT-3D",)),
+    ("GEO-KOMPSAT-2A (Korea)", "Geostationary", "Government", ("GEO-KOMPSAT-2A",)),
+    ("Arktika-M (Russia)", "Non-geostationary", "Government", ("ARKTIKA-M",)),
+    ("Fengyun 3 (China)", "Non-geostationary", "Government", ("FENGYUN 3",)),
+    ("Yunhai (China)", "Non-geostationary", "Government", ("YUNHAI",)),
+    ("NOAA / JPSS, Suomi NPP (USA)", "Non-geostationary", "Government", ("NOAA 2", "SUOMI NPP")),
+    ("MetOp (Europe)", "Non-geostationary", "Government", ("METOP",)),
+    ("Meteor-M (Russia)", "Non-geostationary", "Government", ("METEOR-M",)),
+    ("DMSP / WSF-M (US military)", "Non-geostationary", "Government", ("DMSP", "WSF-M")),
+    ("Tianmu-1 (China, commercial)", "Non-geostationary", "Commercial", ("TIANMU",)),
+    ("Spire LEMUR (commercial, multi-use)", "Non-geostationary", "Commercial", ("LEMUR",)),
+]
+
+
+def weather_fleet() -> list[dict]:
+    f = fleet()
+    out = []
+    for label, orbit, kind, prefixes in WEATHER_PROGRAMMES:
+        names = [n for n in f["name"] if n.upper().startswith(prefixes)]
+        if names:
+            out.append({"programme": label, "orbit": orbit, "kind": kind, "n": len(names), "names": sorted(names)})
+    return out
+
+
+def atm_weather() -> go.Figure:
+    """Weather-observation satellites in today's working list, by programme. Geostationary imagers and low polar
+    sounders are drawn as two groups; government programmes in one hue, commercial in another."""
+    rows = [r for r in weather_fleet() if not r["programme"].startswith("Spire")]   # multi-use: reported in the text, not the chart
+    rows = sorted(rows, key=lambda r: (r["orbit"] != "Geostationary", -r["n"]))[::-1]
+    col = {"Government": T.TYPE_COLORS["Debris"], "Commercial": T.CONTEXT}
+    fig = go.Figure()
+    for kind in ["Government", "Commercial"]:
+        sub = [r for r in rows if r["kind"] == kind]
+        fig.add_bar(y=[r["programme"] for r in sub], x=[r["n"] for r in sub], orientation="h", name=f"{kind} programme",
+                    marker=dict(color=col[kind], cornerradius=3), text=[str(r["n"]) for r in sub], textposition="outside", cliponaxis=False,
+                    textfont=dict(size=11, color=T.INK), customdata=[[r["orbit"], ", ".join(r["names"][:6]) + (" …" if len(r["names"]) > 6 else "")] for r in sub],
+                    hovertemplate="<b>%{y}</b> · %{customdata[0]}<br>%{x} working<br>%{customdata[1]}<extra></extra>")
+    geo_n = sum(1 for r in rows if r["orbit"] == "Geostationary")
+    fig.update_layout(T.layout(barmode="relative", bargap=0.3, showlegend=True, margin=dict(l=8, r=36, t=26, b=8),
+                               xaxis=dict(showgrid=False, showticklabels=False), height=None,
+                               yaxis=dict(categoryorder="array", categoryarray=[r["programme"] for r in rows], tickfont=dict(size=11, color=T.INK)),
+                               shapes=[dict(type="line", xref="paper", x0=0, x1=1, yref="y", y0=len(rows) - geo_n - 0.5, y1=len(rows) - geo_n - 0.5,
+                                            line=dict(color=T.AXIS, width=1, dash="dot"))],
+                               annotations=[dict(xref="paper", x=1, y=len(rows) - 0.5, yanchor="top", xanchor="right", showarrow=False,
+                                                 text="Geostationary: watch one hemisphere", font=dict(size=10, color=T.INK3)),
+                                            dict(xref="paper", x=1, y=len(rows) - geo_n - 0.5, yanchor="top", xanchor="right", showarrow=False,
+                                                 text="Polar, low and high-elliptical orbits: cover the poles and the whole globe", font=dict(size=10, color=T.INK3))]))
+    return fig
+
+
+ROLE_LABELS = {"Earth observation": "Remote sensing (Earth observation)", "Communications": "Communications",
+               "Technology": "Technology demonstration", "Student": "Student and university", "Science": "Science (lunar)",
+               "Meteorological": "Meteorological (weather)"}
+
+
+def pk_roles() -> go.Figure:
+    """What Pakistan's satellites are for: every satellite in the reference list by mission type, working today (filled)
+    or not (lighter). The meteorological row is kept, at zero, because the proposal asks about it."""
+    ref = pakistan_reference()
+    order = ["Meteorological", "Science", "Student", "Technology", "Communications", "Earth observation"]
+    work = {k: sum(1 for r in ref if r["role"] == k and r["status_2026"] == "Active") for k in order}
+    other = {k: sum(1 for r in ref if r["role"] == k and r["status_2026"] != "Active") for k in order}
+    y = [ROLE_LABELS[k] for k in order]
+    fig = go.Figure([
+        go.Bar(y=y, x=[work[k] for k in order], orientation="h", name="Working today", marker=dict(color=T.PAKISTAN, cornerradius=2),
+               hovertemplate="%{y}: %{x} working<extra></extra>"),
+        go.Bar(y=y, x=[other[k] for k in order], orientation="h", name="Retired, re-entered, lunar or not yet catalogued",
+               marker=dict(color=_rgba(T.PAKISTAN, 0.3), cornerradius=2), text=[str(work[k] + other[k]) for k in order], textposition="outside",
+               cliponaxis=False, textfont=dict(size=11, color=T.INK), hovertemplate="%{y}: %{x} not working or not catalogued<extra></extra>"),
+    ])
+    fig.update_layout(T.layout(barmode="stack", bargap=0.32, showlegend=True, margin=dict(l=8, r=30, t=26, b=8),
+                               xaxis=dict(showgrid=False, showticklabels=False, dtick=1), yaxis=dict(tickfont=dict(size=11, color=T.INK)),
+                               annotations=[dict(x=0, y=y[0], xanchor="left", xshift=18, showarrow=False, text="none so far",
+                                                 font=dict(size=11, color=T.INK3))]))
     return fig
 
 
@@ -873,7 +961,7 @@ FIGURES = {
     "atm_reentries": atm_reentries, "atm_al2o3": atm_al2o3, "atm_starlink_share": atm_starlink_share, "atm_cumulative": atm_cumulative,
     "fut_scenarios": fut_scenarios, "fut_capacity": fut_capacity, "fut_flows": fut_flows, "fut_debris3d": fut_debris3d, "fut_events": fut_events,
     "atm_sites": atm_sites,
-    "con_constellations": con_constellations, "crowd_shells": crowd_shells, "end_chain": end_chain,
+    "con_constellations": con_constellations, "crowd_shells": crowd_shells, "end_chain": end_chain, "atm_weather": atm_weather, "pk_roles": pk_roles,
     "red_pca": red_pca, "red_corr": red_corr, "red_chi": red_chi, "red_chi_launch": red_chi_launch, "red_hist": red_hist,
     "red_kmeans": red_kmeans, "red_dendro": red_dendro, "red_parallel": red_parallel,
 }
