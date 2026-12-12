@@ -32,13 +32,14 @@ instead of making the page scroll.
 | Page | Question | Cards |
 | --- | --- | --- |
 | Overview | Satellites connect us. But what is the hidden price of that connection? | Live 3D globe, four numbers, the three chapters |
-| 1 Connectivity · Global | How are satellites contributing to global connectivity? | Cable traffic share, cable map, Starlink share, internet use vs satellites |
-| 1 Connectivity · Pakistan | What does Pakistan see and own in orbit? | Pakistan's fleet over time, missions by type, satellites per hour, live view over Pakistan |
-| 2 Orbital crowding · Orbit today | How has satellite growth changed Earth's orbit? | Growth since 1957, 50 km altitude shells, what is in orbit, biggest breakups |
-| 2 Orbital crowding · Fifteen years ahead | Where could launches take us by 2041? | Three launch scenarios with assumptions, flows in and out |
-| 3 Atmosphere · Re-entries | What happens when satellites come down? | Re-entries per year, aluminium oxide with range, Starlink share |
-| 3 Atmosphere · Weather and climate | How do satellites watch the weather, and what does climate change do to orbit? | Weather-observation satellites, orbital capacity under climate change |
-| Conclusion | What the evidence shows | Three findings, three small multiples, limits |
+| 1 Connectivity · Global | Who runs the world's working satellites? | Treemap of constellations, payloads by owner country, working satellites by orbit class |
+| 1 Connectivity · Pakistan | Pakistan's satellites, and how Pakistan compares | Live map of Pakistan's satellites, peer-country stacked bars, launch timeline, mission types, donut of satellites overhead by constellation |
+| 1 Connectivity · Cables | Do cables or satellites carry the internet? | Traffic share, cable map, internet use by cable landings (box plot) |
+| 2 Orbital crowding · Orbit today | How crowded is orbit? | Growth since 1957, altitude × launch-year heatmap, what is in orbit, objects added and removed each year |
+| 2 Orbital crowding · Forecast | How many objects by 2041? | Six time-series methods scored on 2017–2026; Holt's linear trend forecast with 95% interval (`backend/viz/forecast.py`) |
+| 3 Atmosphere · Re-entries | What happens when satellites come down? | Re-entries by type with Starlink split out, aluminium oxide with range |
+| 3 Atmosphere · Climate | Weather satellites and climate change | Weather-observation satellites, orbital capacity under climate change |
+| Conclusion | What the evidence shows | Four findings (incl. climate), three small multiples, limits |
 | Methods | How the evidence was produced | Tabs: six stages, statistical techniques, how to read the numbers, proposal audit, quality checks, sources |
 
 Text lives in `backend/viz/story.py`; every number in it is computed from the processed data.

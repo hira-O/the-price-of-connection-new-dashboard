@@ -38,6 +38,8 @@ def build_story() -> dict:
     fs = d["fleet_summary"]
     working = fs["active"]
     since_2020 = sum(1 for y in f["ly"] if y >= 2020) / len(f["ly"]) * 100
+    _deb = {r["year"]: r["Debris"] for r in d["population"]}
+    _deb_2007, _deb_now = _deb[2007], pop["Debris"]
     groups = {g: sum(1 for x in f["g"] if x == i) for i, g in enumerate(f["groups"])}
     starlink_w = groups["Starlink"]
 
@@ -197,7 +199,7 @@ def build_story() -> dict:
              "lede": "Objects in orbit at the end of each year since Sputnik, by type.",
              "layout": "wide",
              "visuals": [V("space_growth", "The curve bends after 2019", "Objects in orbit at the end of each year · press Play", "CelesTrak SATCAT", "lg")],
-             "finding": f"{since_2020:.0f}% of today's working satellites were launched in 2020 or later. Two events, the 2007 anti-satellite test and the 2009 collision, added thousands of debris pieces at once.",
+             "finding": f"{since_2020:.0f}% of today's working satellites were launched in 2020 or later. The catalogue dates each debris piece by the launch of the object it broke from, so the 2007 Fengyun 1C test appears as a step in 1999 and the 2009 collision in 1993 and 1997. Debris in orbit has since fallen, from {_deb_2007:,} in 2007 to {_deb_now:,} today, as fragments re-enter.",
              "details": [{"title": "What is counted",
                           "body": ["Every object in CelesTrak's satellite catalogue (SATCAT) that was in orbit at the end of each year: launched by then and not yet decayed.",
                                    "Payload: a satellite or spacecraft, working or not. Rocket body: a spent upper stage. Debris: fragments and released parts. Unknown: not yet classified.",
@@ -230,7 +232,7 @@ def build_story() -> dict:
              "lede": "What happens to the number of objects in orbit if launches slow down, hold steady, or keep growing.",
              "layout": "split",
              "visuals": [V("fut_scenarios", "Projections to 2041, not predictions", "Stock and flow model · band = range of yearly exit rates seen 2021–25 · press Play", "CelesTrak SATCAT, own model", "lg"),
-                         V("fut_flows", "Launches now outrun re-entries", "Objects added and re-entered each year", "CelesTrak SATCAT")],
+                         V("fut_flows", "Launches now outrun re-entries", "Objects added and re-entered each year · debris is counted in the year its parent object was launched", "CelesTrak SATCAT")],
              "finding": f"At the 2023–25 launch pace, the model gives about {_n(sc['current']['mid'][-1])} objects in 2041 (range {_n(sc['current']['low'][-1])}–{_n(sc['current']['high'][-1])}). If launches fall back to the 2015–19 pace, the number falls to about {_n(sc['slow']['mid'][-1])}.",
              "note": {"kind": "caution", "text": "These are conditional scenarios from a simple model, not forecasts. They ignore collisions, new breakups, solar activity and policy changes."},
              "details": [{"title": "Assumptions behind the scenarios",
@@ -316,7 +318,7 @@ def build_story() -> dict:
     conclusion = {
         "id": "conclusion", "tab": "Conclusion",
         "title": "What the evidence shows",
-        "visual": V("end_chain", "Launches, crowding and re-entries all jumped after 2019", "Three series from the same catalogue, 2000–2026 · dotted line = 2019, first Starlink batch · 2026 is a partial year", "CelesTrak SATCAT", "md"),
+        "visual": V("end_chain", "Launches, objects in orbit and re-entries per year, 2000–2026", "Three series from the same catalogue, 2000–2026 · dotted line = 2019, first Starlink batch · 2026 is a partial year", "CelesTrak SATCAT", "md"),
         "findings": [
             {"n": 1, "title": "Connectivity", "value": f"{starlink_w / working * 100:.0f}%", "text": f"of the {_n(working)} working satellites belong to one constellation, while cables still carry about 99% of international traffic."},
             {"n": 2, "title": "Orbital crowding", "value": _n(pop["total"]), "text": f"tracked objects in orbit, with {_n(top_shell['count'])} packed into the {top_shell['shell_low_km']}–{top_shell['shell_low_km'] + 50} km shell."},
@@ -403,25 +405,25 @@ def build_story() -> dict:
             {"topic": "Safe orbital capacity", "numbers": f"{cap['low']}–{cap['high']}% by 2100", "status": "Cited projection",
              "text": "Published result for high-emission scenarios, 200–1,000 km, relative to a year-2000 atmosphere. Not recomputed here."},
             {"topic": "Satellites over Pakistan", "numbers": f"{_n(fs['over_pk_track'])} in 24 h; ≈ {pk_avg:.0f} at a time", "status": "Verified, geometry only",
-             "text": "Recomputed with SGP4 at 20 s steps (an earlier export said 9,249). Says nothing about who receives service."},
+             "text": f"Recomputed with SGP4 at 20 s steps (an earlier export said 9,249): {_n(foreign_over)} foreign satellites plus {fs['over_pk_track'] - foreign_over} of Pakistan's own. Says nothing about who receives service."},
             {"topic": "Satellites and internet use", "numbers": f"r = {corr['pearson_r']:.2f}", "status": "Verified, not causal",
              "text": "Weak, and mostly explained by national income."},
             {"topic": "Cable share of traffic", "numbers": "≈ 99%", "status": "Cited, not computed",
              "text": "UN News (2026); TeleGeography (2023) discusses the same claim. Our cable data has routes, not traffic."},
         ],
         "audit": [
-            {"q": "Global satellite connectivity and cables vs satellite internet", "status": "Fully implemented", "where": "Connectivity · Global",
+            {"q": "Global satellite connectivity and cables vs satellite internet", "status": "Fully implemented", "where": "Connectivity · Global satellites; Cables vs satellites",
              "note": "Cable traffic share is a cited figure; our cable data gives routes and landings, not traffic volumes."},
             {"q": "Satellites passing over Pakistan, position vs coverage", "status": "Fully implemented", "where": "Connectivity · Pakistan (satellites above Pakistan, live map)",
              "note": "Re-validated with SGP4; the page states that overhead does not mean service."},
-            {"q": "Satellite population vs internet use across countries", "status": "Fully implemented", "where": "Connectivity · Global (internet use vs satellites)",
-             "note": "Income-group check added to address confounding."},
-            {"q": "Pakistan's launches, missions, purposes and capabilities", "status": "Fully implemented", "where": "Connectivity · Pakistan (timeline, mission types)",
+            {"q": "Satellite population vs internet use across countries", "status": "Fully implemented", "where": "Methods · Statistical analysis (correlation)",
+             "note": "Weak correlation (r = 0.37) with an income-group check; moved off the dashboard pages because it does not drive the story."},
+            {"q": "Pakistan's launches, missions, purposes and capabilities", "status": "Fully implemented", "where": "Connectivity · Pakistan (timeline, mission types, peer comparison)",
              "note": "Mission types added. Two 2025–26 satellites are not yet in the public catalogue: requires data validation."},
             {"q": "Orbital population since 1957: working satellites, rocket bodies, debris", "status": "Fully implemented", "where": "Orbital crowding · Orbit today",
              "note": "Working vs non-working payload split uses two lists two days apart (approximate)."},
-            {"q": "Fifteen-year forecasts under launch scenarios", "status": "Fully implemented", "where": "Orbital crowding · Fifteen years ahead",
-             "note": "Simple stock and flow model with stated assumptions; collisions and solar cycle not modelled."},
+            {"q": "Fifteen-year forecasts under launch scenarios", "status": "Fully implemented", "where": "Orbital crowding · Forecast to 2041",
+             "note": "Six time-series methods compared on 2017–2026; Holt's linear trend forecast with a 95% interval. The three launch scenarios open from the forecast card's Details."},
             {"q": "Orbital capacity and climate change", "status": "Partially implemented", "where": "Atmosphere · Weather and climate",
              "note": "Shown as the published MIT result; not modelled with our own data."},
             {"q": "Aluminium oxide from re-entries", "status": "Fully implemented", "where": "Atmosphere · Re-entries",
@@ -448,98 +450,170 @@ def build_story() -> dict:
             {"lecture": "5 · Data reduction", "use": "Correlation, chi-square, PCA, K-means, hierarchical clustering, aggregation into shells and years"},
             {"lecture": "7 · What, why, how", "use": "The ⓘ note on every chart"},
             {"lecture": "12 · Multivariate", "use": "PCA scatter, small multiples in the conclusion"},
-            {"lecture": "13 · Time series", "use": "Growth, re-entries, scenarios, hourly passes"},
+            {"lecture": "13 · Time series", "use": "Moving averages, exponential smoothing and Holt's method for the 2041 forecast, scored with MAE, RMSE and MAPE; growth and re-entry series"},
             {"lecture": "Animation", "use": "Only where time is the variable, always with play and pause"},
         ],
     }
 
     # ------------------------------------------------------------------ dashboard pages
-    # Each chapter is shown as two one-screen dashboard pages. A card is one chart with its finding underneath;
-    # the section's caution note and expandable details open from the card's "Details" button.
-    def cards_from(ch: dict) -> dict:
-        out = {}
-        for sec in ch["sections"]:
-            for i, v in enumerate(sec["visuals"]):
-                c = {"kind": "chart", "visual": v}
-                if i == 0:
-                    c["finding"] = sec.get("finding")
-                    c["note"] = sec.get("note")
-                    det = list(sec.get("details", []))
-                    for x in sec.get("extra", []):
-                        det.insert(0, {"title": f"Compare with peers: {x['title']}", "figure": x})
-                    if sec.get("table"):
-                        det.append({"title": "Table: Pakistan's working satellites", "table": sec["table"]})
-                    c["details"] = det + [{"title": f"Also: {x['title']}", "figure": x} for x in sec["visuals"][1:]
-                                          if x["id"] in ("con_landing",)]
-                out[v["id"]] = c
-        return out
+    # Each page fits one desktop screen. A card = one chart with a descriptive title, a short subtitle, the finding
+    # as its caption, and optional Details (longer notes, a figure or a table) behind a button.
+    from .forecast import run as _forecast
+    fc = _forecast()
+    fcs = {x["method"]: x for x in fc["scores"]}
+    fbest = fcs[fc["best"]]
+    fu = fc["future"]
+    reg = {}
+    for r_ in f["reg"]:
+        reg[r_] = reg.get(r_, 0) + 1
+    owners_n = sum(1 for o in d["owners"] if o["payloads_in_orbit"] > 0 and o["OWNER"] != "TBD")
+    us = next(o for o in d["owners"] if o["OWNER"] == "US")
 
-    def text_card(title: str, body: list[str], kind: str = "info") -> dict:
-        return {"kind": "text", "title": title, "body": body, "tone": kind}
+    def C(vid, area, title, subtitle, source, finding=None, note=None, details=None, size="md"):
+        return {"kind": "chart", "area": area, "visual": V(vid, title, subtitle, source, size), "finding": finding, "note": note, "details": details or []}
 
-    def card(cs: dict, vid: str, area: str, **kw) -> dict:
-        return {**cs[vid], "area": area, **kw}
+    def text_card(title: str, body: list[str], kind: str = "info", area: str = "") -> dict:
+        return {"kind": "text", "title": title, "body": body, "tone": kind, "area": area, "details": []}
 
-    c1, c2, c3 = cards_from(connectivity), cards_from(crowding), cards_from(atmosphere)
-    pk_stats = [
-        {"value": str(pk_active), "label": "working Pakistani satellites", "def": "Pakistani satellites in CelesTrak's active list (7 Dec 2026).", "tone": "pakistan"},
-        {"value": str(len(recent)), "label": "launched since January 2025", "def": "Two of them are not yet identified in the public catalogue.", "tone": "pakistan"},
-        {"value": f"≈ {pk_avg:.0f}", "label": "satellites above Pakistan at any moment", "def": "Ground point inside the border, average over 24 hours. Geometry only, not service."},
-    ]
+    sec = {x["id"]: x for x in connectivity["sections"]}
+    csec = {x["id"]: x for x in crowding["sections"]}
+    asec = {x["id"]: x for x in atmosphere["sections"]}
+
     connectivity["pages"] = [
-        {"id": "connectivity", "tab": "Global", "title": "Cables carry the traffic; one operator runs most satellites", "stats": connectivity["stats"],
-         "grid": ["traf traf star", "map map star", "map map scat"], "rows": "118px 1fr 1.25fr",
-         "cards": [card(c1, "con_traffic", "traf", finding=None, details=[]), card(c1, "con_map", "map", finding=c1["con_traffic"]["finding"], details=[]), card(c1, "con_constellations", "star"), card(c1, "con_scatter", "scat")],
-         "takeaway": "Satellites fill the gaps cables leave; internet use tracks national wealth more than satellite launches.",
+        {"id": "connectivity", "tab": "Global", "title": "Who runs the world's working satellites",
+         "stats": [
+             {"value": _n(working), "label": "working satellites in orbit", "def": "CelesTrak active element sets, 7 Dec 2026 (16,928 listed, 1 could not be propagated)."},
+             {"value": f"{reg['LEO'] / working * 100:.0f}%", "label": "of them in low Earth orbit (below 2,000 km)", "def": f"{_n(reg['LEO'])} of {_n(working)}. Low orbit gives short signal delay, which is why internet constellations fly there."},
+             {"value": str(owners_n), "label": "countries and organisations own a payload in orbit", "def": f"SATCAT owner codes with at least one payload in orbit (5 Dec 2026). The United States alone owns {_n(us['payloads_in_orbit'])}."}],
+         "grid": ["tree tree own", "tree tree reg"], "rows": "1fr 1fr",
+         "cards": [
+             C("con_treemap", "tree", "Working satellites by constellation, 7 Dec 2026", "Box area = number of satellites · 'All other operators' split by orbit", "CelesTrak GP (active)",
+               finding=sec["starlink"]["finding"], details=sec["starlink"]["details"]),
+             C("space_owners", "own", "Payloads in orbit by owner country, top 10", "Satellites still in orbit, working or not, by SATCAT owner code", "CelesTrak SATCAT",
+               finding=f"The United States owns {_n(us['payloads_in_orbit'])} payloads in orbit, most of them Starlink; China and Russia follow far behind."),
+             C("con_regimes", "reg", "Working satellites by orbit class", "Low, medium, geostationary and highly elliptical orbits", "CelesTrak GP (active)",
+               finding=f"{reg['LEO'] / working * 100:.0f}% fly in low orbit; only {_n(reg['GEO'])} sit in the geostationary belt, where most TV and older internet satellites are."),
+         ],
+         "takeaway": "Satellite connectivity today is built in low orbit, and one company runs most of it.",
          "next": {"id": "pakistan", "label": "Pakistan"}},
-        {"id": "pakistan", "tab": "Pakistan", "title": "Pakistan: a small fleet growing fast, under a busy sky", "stats": pk_stats,
-         "grid": ["time roles live", "time hourly live"], "rows": "1fr 1fr",
-         "cards": [card(c1, "pk_timeline", "time"), card(c1, "pk_roles", "roles"), card(c1, "pk_hourly", "hourly", details=[], note=None),
-                   card(c1, "pk_live", "live")],
-         "takeaway": connectivity["takeaway"], "next": {"id": "crowding", "label": "Chapter 2: Orbital crowding"}},
+        {"id": "pakistan", "tab": "Pakistan", "title": "Pakistan's satellites, and how Pakistan compares",
+         "stats": [
+             {"value": str(len(ref)), "label": "Pakistani satellites launched since 1990", "def": "Every Pakistani satellite in the reference list (KeepTrack, SUPARCO, nanosats.eu), from Badr-1 (1990) to PRSC-EO3 (2026), including two not yet in the public catalogue.", "tone": "pakistan"},
+             {"value": str(pk_active), "label": "working today", "def": "PakTES-1A, PRSS-1, PakSat-MM1, PAUSAT-1, PRSC-EO1, PRSC-S1, PRSC-EO3 (CelesTrak active list, 7 Dec 2026).", "tone": "pakistan"},
+             {"value": f"{pkc['internet_pct']:.1f}%", "label": "of people in Pakistan use the internet", "def": f"World Bank indicator IT.NET.USER.ZS, latest year available ({pkc['year']:.0f}).", "tone": "pakistan"}],
+         "grid": ["live live cmp", "time roles hourly"], "rows": "0.95fr 1.15fr",
+         "cards": [
+             C("pk_live", "live", "Pakistan's working satellites, live positions", "Current position and the next 100 minutes of each ground track", "CelesTrak GP",
+               details=[{"title": "Table: Pakistan's working satellites", "table": "pk_table"}]),
+             C("pk_compare", "cmp", "Payloads launched: Pakistan and peer countries", "Dark = still in orbit · light = re-entered · label = total · SATCAT owner code", "CelesTrak SATCAT",
+               finding=f"Pakistan has launched {pkc['payloads_ever']} payloads under its own owner code; India {india['payloads_ever']}, Türkiye 56, Iran 22."),
+             C("pk_timeline", "time", "Pakistani satellites by launch date, 1990–2026", "Filled = working today · hollow = retired or not yet catalogued", "KeepTrack, SUPARCO, nanosats.eu",
+               finding=f"{len(recent)} of the {len(ref)} were launched since January 2025. PAUSAT-1 (Jan 2025) was built by Air University, Islamabad, with Istanbul Technical University.",
+               details=sec["pakistan"]["details"]),
+             C("pk_roles", "roles", "Pakistani satellites by mission type", "Working today (dark) and retired or not yet catalogued (light)", "KeepTrack, SUPARCO, nanosats.eu",
+               finding="Most are for Earth observation. Pakistan has no weather satellite."),
+             C("pk_overhead_donut", "hourly", "Satellites above Pakistan by constellation", "Average moment, ground point inside the border · 24 h SGP4 run", "CelesTrak GP, Natural Earth",
+               finding=f"About {pk_avg:.0f} at any moment; three in four are Starlink. {_n(foreign_over)} different foreign satellites pass over in 24 hours.",
+               note=sec["overhead"]["note"],
+               details=[{"title": "Hour by hour", "figure": V("pk_hourly", "Satellites above Pakistan by hour of day", "Average number inside the border, by constellation", "CelesTrak GP, Natural Earth")}] + sec["overhead"]["details"]),
+         ],
+         "takeaway": "Pakistan's fleet is small but growing fast, while thousands of foreign satellites pass overhead every day.",
+         "next": {"id": "cables", "label": "Cables vs satellites"}},
+        {"id": "cables", "tab": "Cables", "title": "Undersea cables still carry the world's internet",
+         "stats": [
+             {"value": "≈ 99%", "label": "of international internet traffic goes through undersea cables", "def": "Cited figure from UN News (2026), not computed from our data. Satellites and other links carry the rest."},
+             {"value": _n(d["cables"]["n"]), "label": "submarine cable systems", "def": "TeleGeography Submarine Cable Map."},
+             {"value": str(no_lp), "label": "countries and territories with no cable landing", "def": f"Of {len(d['countries'])} in the World Bank list; cables land in {lp_countries}. For these, satellites (or a neighbour's cable) are the only international link."}],
+         "grid": ["traf traf land", "map map land", "map map land"], "rows": "118px 1fr 1fr",
+         "cards": [
+             C("con_traffic", "traf", "Share of international internet traffic by carrier", "Undersea cables vs satellites and other links", "UN News (2026)", size="xs"),
+             C("con_map", "map", "Submarine cable routes and internet use by country", "Country colour = % of people online · lines = cable routes · dots = landing points", "World Bank, TeleGeography",
+               finding=sec["cables"]["finding"]),
+             C("con_landing", "land", "Internet use by number of cable landing points", "Each dot a country · box = middle half · Pakistan in green", "World Bank, TeleGeography",
+               finding=f"Median internet use is {lg_none['median']:.0f}% in countries with no landing point and {lg_top['median']:.0f}% in the best-connected group."),
+         ],
+         "takeaway": "Cables carry the traffic; satellites fill the gaps where cables do not reach.",
+         "next": {"id": "crowding", "label": "Chapter 2: Orbital crowding"}},
     ]
-    # pk_hourly and pk_live share one section: keep the caution on the live map card
+
+    debris_note = (f"The catalogue dates each debris piece by the launch of the object it broke from. So the 2007 Fengyun 1C test "
+                   f"({_n(fy['debris_pieces'])} pieces) shows up as a step in 1999, and the 2009 Cosmos 2251 and Iridium 33 collision in 1993 and 1997. "
+                   f"Debris in orbit has fallen from {_n(_deb_2007)} in 2007 to {_n(_deb_now)} today as fragments re-enter.")
     crowding["pages"] = [
-        {"id": "crowding", "tab": "Orbit today", "title": "Orbit filled fast after 2019, and one shell holds most of it", "stats": crowding["stats"],
-         "grid": ["growth shells", "comp events"], "rows": "1.15fr 1fr",
-         "cards": [card(c2, "space_growth", "growth"), card(c2, "crowd_shells", "shells"), card(c2, "space_composition", "comp"), card(c2, "fut_events", "events")],
-         "takeaway": "Working satellites are a minority of what is up there; old breakups still dominate the higher shells.",
-         "next": {"id": "future", "label": "Fifteen years ahead"}},
-        {"id": "future", "tab": "Fifteen years ahead", "title": "Three launch scenarios to 2041", "stats": [
-            {"value": _n(sc["slow"]["mid"][-1]), "label": "objects in 2041 at the slow pace", "def": f"Launches fall back to the 2015–19 average ({_n(sa['added_per_year_slow'])} a year). Range {_n(sc['slow']['low'][-1])}–{_n(sc['slow']['high'][-1])}."},
-            {"value": _n(sc["current"]["mid"][-1]), "label": "at the current pace", "def": f"Launches stay at the 2023–25 average ({_n(sa['added_per_year_current'])} a year). Range {_n(sc['current']['low'][-1])}–{_n(sc['current']['high'][-1])}."},
-            {"value": _n(sc["fast"]["mid"][-1]), "label": "if launches grow 10% a year", "def": f"Illustrative assumption. Range {_n(sc['fast']['low'][-1])}–{_n(sc['fast']['high'][-1])}."}],
-         "grid": ["scen scen flows", "scen scen assum"], "rows": "1fr 1fr",
-         "cards": [card(c2, "fut_scenarios", "scen", note=None), card(c2, "fut_flows", "flows", finding=None, note=None, details=[]),
-                   text_card("Assumptions, not predictions", crowding["sections"][-1]["details"][0]["body"] + [crowding["sections"][-1]["note"]["text"]], "caution") | {"area": "assum"}],
-         "takeaway": crowding["takeaway"], "next": {"id": "atmosphere", "label": "Chapter 3: Atmosphere"}},
+        {"id": "crowding", "tab": "Orbit today", "title": "How crowded Earth's orbit is today",
+         "stats": [crowding["stats"][0], crowding["stats"][1],
+                   {"value": _n(working), "label": "of them are working satellites", "def": f"{working / pop['total'] * 100:.0f}% of every tracked object."}],
+         "grid": ["growth heat", "comp flows"], "rows": "1.15fr 1fr",
+         "cards": [
+             C("space_growth", "growth", "Objects in orbit by type, 1957–2026", "End of each year · press Play", "CelesTrak SATCAT",
+               finding=f"{since_2020:.0f}% of today's working satellites were launched in 2020 or later.",
+               note={"kind": "info", "text": debris_note}, details=csec["growth"]["details"]),
+             C("crowd_heat", "heat", "Working satellites by altitude and launch year", "Today's working satellites · colour = count (log scale)", "CelesTrak SATCAT and GP",
+               finding="Since 2019 almost every new satellite went to 450–600 km, the Starlink shells; before that launches were spread thinly across heights."),
+             C("space_composition", "comp", "What is in orbit, by type", "Payload bar split into working and no longer working", "CelesTrak SATCAT and GP",
+               finding=csec["composition"]["finding"]),
+             C("fut_flows", "flows", "Objects added to and removed from orbit each year", "Added (up) and re-entered (down) · line = net change", "CelesTrak SATCAT",
+               finding=f"In 2025, {_n(fl25['added'])} objects were added and {_n(-fl25['removed'])} re-entered, so the total kept rising.",
+               note={"kind": "info", "text": "Debris is counted in the year its parent object was launched, so breakup debris appears as spikes in earlier years."}),
+         ],
+         "takeaway": "Working satellites are under half of what is up there, and new ones crowd into a few narrow heights.",
+         "next": {"id": "future", "label": "Forecast to 2041"}},
+        {"id": "future", "tab": "Forecast", "title": "Forecasting objects in orbit to 2041",
+         "stats": [
+             {"value": _n(round(fu["mid"][-1], -2)), "label": "objects in orbit in 2041 (forecast)", "def": f"{fc['best']} fitted to 1990–2026. 95% prediction interval {_n(round(fu['low'][-1], -2))} to {_n(round(fu['high'][-1], -2))}."},
+             {"value": f"{_n(round(fu['low'][-1], -2))}–{_n(round(fu['high'][-1], -2))}", "label": "95% prediction interval", "def": "The range the method expects the 2041 value to fall in 95 times out of 100, if the series keeps behaving as it has. It widens every year ahead."},
+             {"value": f"{fbest['mape']:.1f}%", "label": f"average error of {fc['best']} on 2017–2026", "def": f"Mean absolute percentage error of one-step-ahead forecasts for each year 2017–2026, each made with only the earlier years. RMSE {_n(fbest['rmse'])} objects."}],
+         "grid": ["fc fc acc", "fc fc how"], "rows": "1fr 1.15fr",
+         "cards": [
+             C("fut_forecast", "fc", "Objects in orbit, 1990–2026, with forecast to 2041", f"Black = observed · blue = {fc['best']} forecast · band = 95% prediction interval · dotted = other methods", "CelesTrak SATCAT, own forecast",
+               finding=f"If the recent trend continues, about {_n(round(fu['mid'][-1], -2))} objects in 2041. Averages and simple smoothing stay flat near today's level, because they cannot follow a trend.",
+               details=[{"title": "Compare: three launch scenarios (stock and flow model)", "figure": V("fut_scenarios", "Objects in orbit under three launch scenarios, to 2041", "Slow, current and fast launch pace · band = range of yearly exit rates 2021–25", "CelesTrak SATCAT, own model")},
+                        {"title": "Assumptions behind the scenarios", "body": csec["future"]["details"][0]["body"]}]),
+             C("fut_accuracy", "acc", "Forecast error by method, 2017–2026", "RMSE of one-step-ahead forecasts (lower is better) · MAPE in the label", "Own calculation",
+               finding=f"{fc['best']} had the lowest error, so it makes the forecast."),
+             text_card("How the forecast was made", [
+                 "Series: objects in orbit at the end of each year, 1990–2026 (SATCAT).",
+                 "Methods from the time-series lecture: naive (last value), 3-year simple and weighted moving averages, simple exponential smoothing, a linear trend line, and Holt's linear trend (double exponential smoothing).",
+                 f"Test: each year 2017–2026 was forecast one step ahead using only earlier years, and the errors scored with MAE, RMSE and MAPE.",
+                 f"Holt's method keeps a level and a trend: level = α·actual + (1 − α)·(level + trend); trend = β·(change in level) + (1 − β)·trend. Best fit α = {fc['params'].get('alpha', 0):.2f}, β = {fc['params'].get('beta', 0):.2f}.",
+                 "A forecast extends the recent trend. It cannot know about new megaconstellations, collisions, solar activity or new rules."], "caution", "how"),
+         ],
+         "takeaway": "On the recent trend, orbit holds about twice as many tracked objects by 2041, with a wide range.",
+         "next": {"id": "atmosphere", "label": "Chapter 3: Atmosphere"}},
     ]
-    al_body = atmosphere["sections"][3]["details"][0]["body"]
-    cap_sec = atmosphere["sections"][4]
-    wx_sec = atmosphere["sections"][0]
+
+    al_body = asec["alumina"]["details"][0]["body"]
+    cap_sec, wx_sec = asec["capacity"], asec["weather"]
     atmosphere["pages"] = [
-        {"id": "atmosphere", "tab": "Re-entries", "title": "Record satellite re-entries, and the aluminium oxide they may leave", "stats": atmosphere["stats"],
-         "grid": ["re re sl", "al al how"], "rows": "1.2fr 1fr",
-         "cards": [card(c3, "atm_reentries", "re"), card(c3, "atm_starlink_share", "sl"), card(c3, "atm_al2o3", "al", note=None),
-                   text_card("Model estimate, not a measurement", [al_body[0], al_body[1], al_body[3]], "caution") | {"area": "how"}],
+        {"id": "atmosphere", "tab": "Re-entries", "title": "Re-entries and the aluminium oxide they may leave", "stats": atmosphere["stats"],
+         "grid": ["re re", "al how"], "rows": "1.1fr 1fr",
+         "cards": [
+             C("atm_reentries", "re", "Objects re-entering the atmosphere each year, 1990–2026", "By type, with satellites split into Starlink and other · press Play", "CelesTrak SATCAT decay dates",
+               finding=asec["reentries"]["finding"] + f" Starlink was {sl_share:.0f}% of the satellites that came down in 2025; they are designed to de-orbit within about five years."),
+             C("atm_al2o3", "al", "Aluminium oxide from re-entering satellites per year", "Line = central estimate · band = range from assumed masses", "SATCAT, Ferreira et al. (2024)",
+               finding=asec["alumina"]["finding"], details=asec["alumina"]["details"]),
+             text_card("Model estimate, not a measurement", [al_body[0], al_body[1], al_body[3]], "caution", "how"),
+         ],
          "takeaway": "Re-entries are counted; the aluminium oxide is estimated, with a wide range and uncertain effects.",
          "next": {"id": "climate", "label": "Weather and climate"}},
-        {"id": "climate", "tab": "Weather and climate", "title": "Satellites watch the weather, and a warming climate may limit them", "stats": [
+        {"id": "climate", "tab": "Climate", "title": "Satellites that watch the weather, and climate change's effect on orbit", "stats": [
             {"value": str(wx_gov), "label": "government weather satellites", "def": "Matched by programme name in the working list (GOES, Meteosat, Himawari, Fengyun, MetOp, NOAA/JPSS, Meteor-M and others)."},
             {"value": "0", "label": "of them Pakistani", "def": "None of Pakistan's seven working satellites is a dedicated weather satellite.", "tone": "pakistan"},
             {"value": f"{cap['low']}–{cap['high']}%", "label": "less orbital capacity by 2100 (high emissions)", "def": "Published projection (Parker and Linares 2025, MIT), 200–1,000 km, relative to a year-2000 atmosphere."}],
          "grid": ["wx cap", "wx why"], "rows": "1fr 1fr",
-         "cards": [card(c3, "atm_weather", "wx", note=None), card(c3, "fut_capacity", "cap", note=None),
-                   text_card("Two different questions", [wx_sec["note"]["text"], cap_sec["details"][0]["body"][1], cap_sec["details"][0]["body"][2], cap_sec["note"]["text"]], "info") | {"area": "why"}],
+         "cards": [
+             C("atm_weather", "wx", "Working weather satellites by programme", "Above the dotted line: geostationary (one hemisphere each) · below: polar and other orbits (whole globe)", "CelesTrak GP, programme names",
+               finding=wx_sec["finding"], details=wx_sec["details"]),
+             C("fut_capacity", "cap", "Safe orbital capacity in 2100 vs a year-2000 atmosphere", "Satellites that can be kept at 200–1,000 km, high-emission scenario", "Parker and Linares (2025), MIT",
+               finding=cap_sec["finding"], details=cap_sec["details"]),
+             text_card("Two different questions", [wx_sec["note"]["text"], cap_sec["details"][0]["body"][1], cap_sec["details"][0]["body"][2], cap_sec["note"]["text"]], "info", "why"),
+         ],
          "takeaway": atmosphere["takeaway"], "next": {"id": "conclusion", "label": "Conclusion"}},
     ]
-    # the over-Pakistan caution and details belong with the live map card on the Pakistan page
-    pk_live_card = connectivity["pages"][1]["cards"][3]
-    pk_live_card.update(note=connectivity["sections"][4]["note"], details=connectivity["sections"][4]["details"] + [{"title": "Table: Pakistan's working satellites", "table": "pk_table"}])
-    connectivity["pages"][1]["cards"][2].update(finding=connectivity["sections"][4]["finding"])
-    for pg in connectivity["pages"] + crowding["pages"] + atmosphere["pages"]:
-        for cd in pg["cards"]:
-            cd.setdefault("details", [])
+    conclusion["findings"].append({"n": 4, "title": "Climate", "value": f"{cap['low']}–{cap['high']}%",
+                                   "text": "less safe orbital capacity by 2100 if emissions stay high: a warming climate thins the drag that clears debris (Parker and Linares 2025)."})
+    conclusion["findings"][1]["text"] = f"tracked objects in orbit, about twice that by 2041 on the recent trend ({fc['best']} forecast)."
+    conclusion["limits"][3] = f"The 2041 number is a time-series forecast ({fc['best']}, 95% interval {_n(round(fu['low'][-1], -2))}–{_n(round(fu['high'][-1], -2))}); the capacity loss is a published projection."
 
     return {"title": "The Price of Connection", "team": "OrbitX · Malaika Salam, Hira Naseer, Malaika Noor",
             "course": "Data Visualization · BSDS-F-24-A · Air University Islamabad", "as_of": d["as_of"],
