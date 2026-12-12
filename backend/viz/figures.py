@@ -148,7 +148,7 @@ def space_growth() -> go.Figure:
     fig = go.Figure(traces(years[-1]))
     fig.frames = [go.Frame(name=str(y), data=traces(y)) for y in years]
     shapes, anns = [], []
-    for x, txt, y, side in [(2007, "ASAT test 2007", 1.0, "right"), (2009, "Collision 2009", 1.0, "left"), (2019, "Starlink 2019", 0.84, "right")]:
+    for x, txt, y, side in [(1999, "1999: Fengyun 1C (its 2007 debris dated here)", 1.0, "left"), (2019, "Starlink 2019", 0.84, "right")]:
         s, a = T.year_marker(x, txt, y=y)
         a.update(xanchor=side, xshift=-3 if side == "right" else 3)
         shapes.append(s); anns.append(a)
@@ -234,15 +234,19 @@ def pk_timeline() -> go.Figure:
     active = [r for r in ref if r["status_2026"] == "Active"]
     other = [r for r in ref if r["status_2026"] != "Active"]
     fig = go.Figure([tr(other, False, "No longer working, or not yet catalogued"), tr(active, True, "Working today")])
+    fig.update_traces(marker_size=9)
     shape = dict(type="rect", x0="2024-12-20", x1="2026-05-20", yref="paper", y0=0, y1=1, fillcolor="rgba(11,122,59,.08)", line=dict(width=0), layer="below")
-    fig.update_layout(T.layout(showlegend=True, margin=dict(l=8, r=12, t=26, b=8), shapes=[shape],
+    fig.update_layout(T.layout(showlegend=False, margin=dict(l=8, r=12, t=18, b=8), shapes=[shape],
                                annotations=[dict(x="2024-12-20", y=1, yref="paper", xanchor="right", yanchor="top", xshift=-6,
                                                  text=f"{sum(1 for r in ref if r['launch_date'] >= '2025-01-01')} launches since January 2025 ▸",
-                                                 showarrow=False, font=dict(size=11, color=T.PAKISTAN))],
+                                                 showarrow=False, font=dict(size=11, color=T.PAKISTAN)),
+                                            *[dict(x=r["launch_date"], y=r["name"], text="Built by Air University with ITU, Turkey", showarrow=True, arrowhead=0,
+                                                   ax=-120, ay=0, arrowcolor=T.PAKISTAN, font=dict(size=10, color=T.PAKISTAN), bgcolor=T.LABEL_BG)
+                                              for r in ref if r["name"] == "PAUSAT-1"]],
                                xaxis=dict(type="date", range=["1988-01-01", "2026-12-31"], dtick="M60", tickformat="%Y"),
                                yaxis=dict(categoryorder="array", categoryarray=names[::-1], tickmode="array", tickvals=names,
-                                          ticktext=[f"{r['name']}  <span style='color:#8a8a8a;font-size:10px'>{r['role']}</span>" for r in ref],
-                                          tickfont=dict(size=11, color=T.INK), showgrid=True)))
+                                          ticktext=[r["name"] for r in ref],
+                                          tickfont=dict(size=10, color=T.INK), showgrid=True)))
     return fig
 
 
@@ -398,10 +402,15 @@ def atm_reentries() -> go.Figure:
     rows = [r for r in data()["reentries"] if r["year"] >= 1990]
     years = [r["year"] for r in rows]
 
+    sl = {r["year"]: r["starlink_reentries"] for r in data()["al2o3"]}
+    series = [("Starlink satellites", "Payload", T.MEASURE, lambda r: sl.get(r["year"], 0)),
+              ("Other satellites", "Payload", "#9cc5f2", lambda r: r["Payload"] - sl.get(r["year"], 0))] + \
+             [(t, t, T.TYPE_COLORS[t], (lambda t: lambda r: r[t])(t)) for t in T.TYPES[1:]]
+
     def traces(upto):
         sub = [r for r in rows if r["year"] <= upto]
-        return [go.Bar(x=[r["year"] for r in sub], y=[r[t] for r in sub], name=t, marker=dict(color=T.TYPE_COLORS[t], line=dict(width=0)),
-                       meta={"type": t}, hovertemplate=f"{t}: %{{y:,}}<extra>%{{x}}</extra>") for t in T.TYPES]
+        return [go.Bar(x=[r["year"] for r in sub], y=[fn(r) for r in sub], name=nm, marker=dict(color=col, line=dict(width=0)),
+                       meta={"type": ty}, hovertemplate=f"{nm}: %{{y:,}}<extra>%{{x}}</extra>") for nm, ty, col, fn in series]
 
     fig = go.Figure(traces(years[-1]))
     fig.frames = [go.Frame(name=str(y), data=traces(y)) for y in years]
@@ -410,8 +419,8 @@ def atm_reentries() -> go.Figure:
     r25 = next(r for r in rows if r["year"] == 2025)
     fig.update_layout(T.layout(barmode="stack", bargap=0.12, showlegend=True, hovermode="x unified", margin=dict(l=8, r=12, t=26, b=58),
                                xaxis=dict(range=[1989.4, years[-1] + 0.6], dtick=5), yaxis=dict(range=[0, top], title=dict(text="Objects re-entered")),
-                               shapes=[s], annotations=[a, dict(x=2025, y=r25["total"], text=f"2025: {_fmt(r25['total'])} objects<br>of which {_fmt(r25['Payload'])} payloads", showarrow=True,
-                                                                ax=-70, ay=-6, arrowhead=0, arrowcolor=T.INK3, xanchor="right", font=dict(size=11, color=T.INK), bgcolor=T.LABEL_BG), dict(x=years[-1], y=sum(rows[-1][t] for t in T.TYPES), text="2026<br>so far", showarrow=True,
+                               shapes=[s], annotations=[a, dict(x=2025, y=r25["total"], text=f"2025: {_fmt(r25['total'])} objects<br>{_fmt(r25['Payload'])} satellites, {_fmt(sl.get(2025, 0))} of them Starlink", showarrow=True,
+                                                                ax=-150, ay=-10, arrowhead=0, arrowcolor=T.INK3, xanchor="right", font=dict(size=11, color=T.INK), bgcolor=T.LABEL_BG), dict(x=years[-1], y=sum(rows[-1][t] for t in T.TYPES), text="2026<br>so far", showarrow=True,
                                                                 ax=0, ay=-34, arrowhead=0, arrowcolor=T.INK3, font=dict(size=10, color=T.INK2), bgcolor=T.LABEL_BG)],
                                **T.play_controls(years, "Year ", 140)))
     return _meta(fig, yearAxis="x", yearRange=[years[0], years[-1]])
@@ -828,7 +837,7 @@ def crowd_shells() -> go.Figure:
                                             fillcolor="rgba(37,125,224,.07)", line=dict(width=0), layer="below")],
                                annotations=[
                                    dict(x=top["shell_low_km"] + 50, y=top["count"], xanchor="left", yanchor="top", xshift=8, showarrow=False, align="left",
-                                        text=f"<b>{top['shell_low_km']}–{top['shell_low_km'] + 50} km</b><br>{_fmt(top['count'])} objects,<br>{top['Payload'] / top['count'] * 100:.0f}% of them payloads",
+                                        text=f"<b>{top['shell_low_km']}–{top['shell_low_km'] + 50} km</b><br>busiest band,<br>mostly Starlink",
                                         font=dict(size=12, color=T.INK)),
                                    dict(x=825, y=1700, xanchor="center", yanchor="bottom", showarrow=False,
                                         text="750–900 km: mostly debris", font=dict(size=11, color=T.TYPE_COLORS["Debris"]))]))
@@ -949,6 +958,273 @@ def pk_roles() -> go.Figure:
     return fig
 
 
+def pk_donut() -> go.Figure:
+    """Part to whole: all of Pakistan's satellites since 1990 as one circle, split by mission type. Few slices, so a
+    donut reads well; slices in shades of Pakistan green, largest first, count and name on each slice."""
+    ref = pakistan_reference()
+    order = ["Earth observation", "Technology", "Communications", "Student", "Science"]
+    cnt = {k: sum(1 for r in ref if r["role"] == k) for k in order}
+    order = [k for k in sorted(order, key=lambda k: -cnt[k]) if cnt[k]]
+    shades = ["#0b7a3b", "#2f9a5a", "#5cb67e", "#8ccfa4", "#bfe5cb"]
+    short = {"Earth observation": "Earth observation", "Technology": "Technology demo", "Communications": "Communications",
+             "Student": "Student / university", "Science": "Science (lunar)"}
+    fig = go.Figure(go.Pie(labels=[short[k] for k in order], values=[cnt[k] for k in order], hole=0.55, sort=False, direction="clockwise",
+                           marker=dict(colors=shades[:len(order)], line=dict(color="#ffffff", width=2)),
+                           texttemplate="%{label}<br><b>%{value}</b>", textposition="outside", textfont=dict(size=11, color=T.INK),
+                           customdata=[", ".join(r["name"] for r in ref if r["role"] == k) for k in order],
+                           hovertemplate="<b>%{label}</b>: %{value} of " + str(len(ref)) + " (%{percent})<br>%{customdata}<extra></extra>"))
+    fig.update_layout(T.layout(showlegend=False, margin=dict(l=40, r=40, t=22, b=22),
+                               annotations=[dict(text=f"<b>{len(ref)}</b><br>satellites", x=0.5, y=0.5, showarrow=False, font=dict(size=14, color=T.INK)),
+                                            dict(text="Weather (meteorological): 0", x=0.5, y=-0.07, yref="paper", showarrow=False, font=dict(size=10, color=T.INK3))]))
+    return fig
+
+
+def pk_overhead_donut() -> go.Figure:
+    """Part to whole: the satellites above Pakistan at an average moment (24 h SGP4 run), split by constellation.
+    Same colours as the globe. Geometry only: being overhead is not providing service."""
+    h = data()["pk_hours"]
+    groups = T.GROUPS
+    avg = {g: sum(r[g] for r in h) / len(h) for g in groups}
+    tot = sum(avg.values())
+    lab = {"China mega": "China (Guowang, Qianfan)", "Other": "All other operators"}
+    fig = go.Figure(go.Pie(labels=[lab.get(g, g) for g in groups], values=[round(avg[g], 2) for g in groups], hole=0.55, sort=False,
+                           direction="clockwise", marker=dict(colors=[T.GROUP_COLORS[g] for g in groups], line=dict(color="#ffffff", width=2)),
+                           texttemplate="%{label}<br><b>%{percent:.0%}</b>", textposition="outside", textfont=dict(size=11, color=T.INK),
+                           hovertemplate="<b>%{label}</b><br>%{value:.1f} satellites above Pakistan on average (%{percent})<extra></extra>"))
+    fig.update_layout(T.layout(showlegend=False, margin=dict(l=50, r=50, t=24, b=24),
+                               annotations=[dict(text=f"<b>≈ {tot:.0f}</b><br>overhead", x=0.5, y=0.5, showarrow=False, font=dict(size=14, color=T.INK))]))
+    return fig
+
+
+def fut_backtest() -> go.Figure:
+    """The test behind the method choice, as a picture: actual objects in orbit 2017–2026 against each method's
+    one-step-ahead forecast. The chosen method in blue hugs the black line; the averages lag below it."""
+    from .forecast import run
+    r = run()
+    ty = r["test_years"]
+    actual = r["y"][-len(ty):]
+    fig = go.Figure()
+    for sc in sorted(r["scores"], key=lambda s: -s["rmse"]):
+        best = sc["method"] == r["best"]
+        fig.add_scatter(x=ty, y=sc["pred"], mode="lines+markers" if best else "lines", name=sc["method"],
+                        line=dict(color=T.MEASURE if best else "#c4c4c4", width=2.4 if best else 1.2, dash=None if best else "dot"),
+                        marker=dict(size=6), hovertemplate=f"{sc['method']}<br>%{{x}}: forecast %{{y:,.0f}}<extra></extra>", showlegend=best)
+    fig.add_scatter(x=ty, y=actual, mode="lines+markers", name="Actual", line=dict(color=T.HISTORY, width=2), marker=dict(size=6),
+                    hovertemplate="%{x}: actual %{y:,.0f}<extra></extra>")
+    fig.update_layout(T.layout(showlegend=True, hovermode="x unified", margin=dict(l=8, r=12, t=26, b=8), legend=dict(orientation="h", y=1.12, x=0),
+                               xaxis=dict(dtick=1, tickangle=0, tickfont=dict(size=10)), yaxis=dict(title=dict(text="Objects in orbit")),
+                               annotations=[dict(x=ty[-1], y=min(min(s["pred"]) for s in r["scores"]), xanchor="right", yanchor="bottom", showarrow=False,
+                                                 text="grey dotted = the other five methods", font=dict(size=10, color=T.INK3))]))
+    return fig
+
+
+def atm_al_split() -> go.Figure:
+    """How the 2025 aluminium oxide estimate is built: low, central and high mass assumptions, each split into
+    Starlink and other satellites. Bars from zero; Starlink in the Starlink blue, others lighter."""
+    al = next(r for r in data()["al2o3"] if r["year"] == 2025)
+    sl, other = al["starlink_reentries"], al["payload_reentries"] - al["starlink_reentries"]
+    k = 0.12
+    mass = {"Low": (260, 100), "Central": (575, 500), "High": (800, 1500)}
+    cases = list(mass)
+    sl_t = [sl * mass[c][0] * k / 1000 for c in cases]
+    ot_t = [other * mass[c][1] * k / 1000 for c in cases]
+    fig = go.Figure([
+        go.Bar(x=cases, y=sl_t, name=f"{sl} Starlink satellites", marker=dict(color=T.MEASURE),
+               customdata=[mass[c][0] for c in cases], hovertemplate="Starlink: %{y:.0f} t (assumed %{customdata} kg each)<extra>%{x}</extra>"),
+        go.Bar(x=cases, y=ot_t, name=f"{other} other satellites", marker=dict(color="#9cc5f2"),
+               customdata=[mass[c][1] for c in cases], text=[f"{a + b:.0f} t" for a, b in zip(sl_t, ot_t)], textposition="outside", cliponaxis=False,
+               textfont=dict(size=13, color=T.INK), hovertemplate="Other satellites: %{y:.0f} t (assumed %{customdata} kg each)<extra>%{x}</extra>"),
+    ])
+    fig.update_layout(T.layout(barmode="stack", bargap=0.35, showlegend=True, margin=dict(l=8, r=12, t=26, b=8),
+                               xaxis=dict(title=dict(text="Assumed satellite mass", font=dict(size=10, color=T.INK3))),
+                               yaxis=dict(title=dict(text="Aluminium oxide in 2025 (tonnes)"), range=[0, (sl_t[-1] + ot_t[-1]) * 1.15])))
+    return fig
+
+
+# ---------------------------------------------------------------- review round: new visuals
+REGIME_LABELS = {"LEO": "Low Earth orbit (below 2,000 km)", "MEO": "Medium Earth orbit", "GEO": "Geostationary",
+                 "GSO inclined": "Geosynchronous, inclined", "HEO": "Highly elliptical", "Other": "Other"}
+
+
+def con_treemap() -> go.Figure:
+    """Parts of a whole: the working fleet as a treemap, constellation first, then orbit for 'all other operators'."""
+    f = fleet()
+    n = len(f["g"])
+    lab = {"China mega": "China (Guowang, Qianfan)", "Other": "All other operators"}
+    ids, labels, parents, values, colors, text = [], [], [], [], [], []
+    for gi, g in enumerate(f["groups"]):
+        cnt = sum(1 for x in f["g"] if x == gi)
+        ids.append(g); labels.append(lab.get(g, g)); parents.append(""); values.append(cnt)
+        colors.append(T.GROUP_COLORS[g]); text.append(f"{_fmt(cnt)} · {cnt / n * 100:.0f}%")
+    fig = go.Figure(go.Treemap(ids=ids, labels=labels, parents=parents, values=values, text=text,
+                               texttemplate="<b>%{label}</b><br>%{text}", textfont=dict(size=13, color="#ffffff"),
+                               marker=dict(colors=colors, line=dict(color="#ffffff", width=2)), tiling=dict(pad=2),
+                               hovertemplate="<b>%{label}</b><br>%{value:,} working satellites<extra></extra>", sort=True))
+    fig.update_layout(T.layout(margin=dict(l=2, r=2, t=2, b=2)))
+    return fig
+
+
+def con_regimes() -> go.Figure:
+    """Where the working fleet flies: one bar per orbit class, sorted, one hue (one measure)."""
+    f = fleet()
+    regs = {}
+    for r in f["reg"]:
+        regs[r] = regs.get(r, 0) + 1
+    order = sorted(regs, key=lambda r: regs[r])
+    n = len(f["reg"])
+    fig = go.Figure(go.Bar(y=[REGIME_LABELS.get(r, r) for r in order], x=[regs[r] for r in order], orientation="h",
+                           marker=dict(color=T.MEASURE, cornerradius=3), text=[f"{_fmt(regs[r])} · {regs[r] / n * 100:.1f}%" for r in order],
+                           textposition="outside", cliponaxis=False, textfont=dict(size=11, color=T.INK),
+                           hovertemplate="%{y}: %{x:,} working satellites<extra></extra>"))
+    fig.update_layout(T.layout(bargap=0.3, margin=dict(l=8, r=96, t=4, b=8), xaxis=dict(showgrid=False, showticklabels=False),
+                               yaxis=dict(tickfont=dict(size=11, color=T.INK))))
+    return fig
+
+
+
+# What satellites do for us. CelesTrak's active list carries no purpose field, so purpose is assigned from the
+# satellite's name with the rules below (checked in order). Anything not matched stays "Other or unknown".
+PURPOSE_RULES = [
+    ("Navigation (GPS and others)", r"NAVSTAR|\bGPS\b|GLONASS|GSAT0|GALILEO|BEIDOU|IRNSS|NVS-|QZS|MICHIBIKI|SBAS|CENTISPACE"),
+    ("Weather", r"NOAA|GOES|METEOSAT|METOP|FENGYUN|\bFY-|HIMAWARI|DMSP|ELEKTRO|METEOR|INSAT-3D|GK-2A|JPSS|SUOMI|ARKTIKA|MTG-|COSMIC|TIANMU|YUNHAI|WILDFIRE"),
+    ("Internet and communications", r"STARLINK|ONEWEB|KUIPER|QIANFAN|GUOWANG|HULIANWANG|IRIDIUM|ORBCOMM|GLOBALSTAR|INTELSAT|\bSES\b|SES-|EUTELSAT|ASTRA|TELSTAR|INMARSAT|VIASAT|ECHOSTAR|DIRECTV|SIRIUS|\bXM-|THURAYA|ARABSAT|NILESAT|TURKSAT|PAKSAT|APSTAR|ASIASAT|CHINASAT|ZHONGXING|TIANTONG|TIANLIAN|YAMAL|EXPRESS|LUCH|GONETS|RODNIK|MERIDIAN|\bGSAT|JCSAT|SUPERBIRD|BSAT|KOREASAT|MEASAT|THAICOM|OPTUS|AMAZONAS|HISPASAT|ANIK|NIMIQ|AMC-|GALAXY|HYLAS|O3B|SKYNET|\bWGS|MUOS|AEHF|MILSTAR|SICRAL|SYRACUSE|TDRS|SPACEBEE|SWARM|LYNK|BLUEBIRD|SPACEMOBILE|RASSVET|SDA-|CONNECTA|SATELIOT|KINEIS|MYRIOTA|ASTROCAST|TIANQI|YINHE|SXM|ES'HAIL|AZERSPACE|ALCOMSAT|ANGOSAT|BADR|YAHSAT|AL YAH|SPAINSAT|MOLNIYA|RADUGA|BLAGOVEST|SAUDICOMSAT|ABS-"),
+    ("Earth observation", r"FLOCK|DOVE|SKYSAT|PELICAN|SENTINEL|LANDSAT|WORLDVIEW|GEOEYE|LEGION|ICEYE|CAPELLA|UMBRA|JILIN|GAOFEN|SUPERVIEW|YAOGAN|LEMUR|\bSPOT|PLEIADES|RADARSAT|TERRASAR|TANDEM|COSMO-SKYMED|KOMPSAT|CARTOSAT|RISAT|RESOURCESAT|OCEANSAT|ALOS|GCOM|KANOPUS|RESURS|OFEK|HUANJING|ZIYUAN|CBERS|HAIYANG|TIANHUI|NUSAT|BLACKSKY|GLOBAL-|PRSS|PRSC|PAKTES|\bAQUA\b|\bTERRA\b|\bAURA\b|SMAP|GRACE|ICESAT|SWOT|CRYOSAT|SMOS|NOVASAR|STRIX|\bQPS|\bSAR\b|GOKTURK|IMECE|GRUS|PIESAT|IRIDE|CO3D|NEONSAT|SITRO-AIS|HAWK"),
+]
+
+
+@lru_cache(maxsize=1)
+def purposes() -> dict:
+    import re
+    f = fleet()
+    rules = [(lab, re.compile(p)) for lab, p in PURPOSE_RULES]
+    big = {"Starlink", "OneWeb", "Kuiper", "China mega"}
+    out = []
+    for name, g in zip(f["name"], f["g"]):
+        lab = "Internet and communications" if f["groups"][g] in big else next((l for l, r in rules if r.search(name.upper())), "Other or unknown")
+        out.append(lab)
+    counts = {}
+    for lab in out:
+        counts[lab] = counts.get(lab, 0) + 1
+    return {"labels": out, "counts": counts, "n": len(out)}
+
+
+def con_purpose() -> go.Figure:
+    """What working satellites do for us: one bar per purpose, sorted, internet highlighted, share on each bar."""
+    p = purposes()
+    order = ["Other or unknown", "Weather", "Navigation (GPS and others)", "Earth observation", "Internet and communications"]
+    vals = [p["counts"].get(k, 0) for k in order]
+    names = {"Other or unknown": "Science, tests, other", "Navigation (GPS and others)": "Navigation (GPS etc.)",
+             "Internet and communications": "Internet and phone"}
+    fig = go.Figure(go.Bar(y=[names.get(k, k) for k in order], x=vals, orientation="h",
+                           marker=dict(color=[T.MEASURE if k == "Internet and communications" else "#9cc5f2" for k in order], cornerradius=3),
+                           text=[f"{_fmt(v)} · {v / p['n'] * 100:.0f}%" for v in vals], textposition="outside", cliponaxis=False,
+                           textfont=dict(size=11, color=T.INK),
+                           hovertemplate="%{y}: %{x:,} working satellites<extra></extra>"))
+    fig.update_layout(T.layout(bargap=0.3, margin=dict(l=8, r=96, t=4, b=8), xaxis=dict(showgrid=False, showticklabels=False, range=[0, max(vals) * 1.02]),
+                               yaxis=dict(tickfont=dict(size=11, color=T.INK))))
+    return fig
+
+
+PK_COMPARE = ["IND", "SKOR", "TURK", "ISRA", "UAE", "INDO", "SAUD", "EGYP", "IRAN", "PAKI", "KAZ", "BGD"]
+
+
+def pk_compare() -> go.Figure:
+    """Pakistan beside regional and peer countries: payloads still in orbit and already re-entered, stacked.
+    Pakistan in green, every other country in blue and grey."""
+    ow = {o["OWNER"]: o for o in data()["owners"]}
+    rows = sorted([ow[c] for c in PK_COMPARE if c in ow], key=lambda o: o["payloads_ever"])
+    names = [OWNER_NAMES.get(o["OWNER"], {"INDO": "Indonesia", "EGYP": "Egypt", "KAZ": "Kazakhstan", "BGD": "Bangladesh"}.get(o["OWNER"], o["OWNER"])) for o in rows]
+    pk = [o["OWNER"] == "PAKI" for o in rows]
+    fig = go.Figure([
+        go.Bar(y=names, x=[o["payloads_in_orbit"] for o in rows], orientation="h", name="Still in orbit",
+               marker=dict(color=[T.PAKISTAN if p else T.MEASURE for p in pk]),
+               hovertemplate="%{y}: %{x} still in orbit<extra></extra>"),
+        go.Bar(y=names, x=[o["payloads_ever"] - o["payloads_in_orbit"] for o in rows], orientation="h", name="Re-entered",
+               marker=dict(color=[_rgba(T.PAKISTAN, 0.35) if p else T.CONTEXT for p in pk]),
+               text=[str(o["payloads_ever"]) for o in rows], textposition="outside", cliponaxis=False, textfont=dict(size=11, color=T.INK),
+               hovertemplate="%{y}: %{x} re-entered<extra></extra>"),
+    ])
+    fig.update_layout(T.layout(barmode="stack", bargap=0.22, showlegend=False, margin=dict(l=8, r=36, t=6, b=8),
+                               xaxis=dict(showgrid=True, title=dict(text="Payloads ever launched (label = total)", font=dict(size=10, color=T.INK3))),
+                               yaxis=dict(tickfont=dict(size=11, color=T.INK))))
+    fig.update_yaxes(ticktext=[f"<b>{n}</b>" if p else n for n, p in zip(names, pk)], tickvals=names)
+    return fig
+
+
+def crowd_heat() -> go.Figure:
+    """Heatmap: today's working satellites by mean altitude (25 km bands, 250 to 1,300 km) and launch year.
+    Colour is the count on a log scale so a band of 5 and a band of 2,000 are both readable."""
+    sb = data()["shells_by_year"]
+    frames = sb["frames"]
+    tot = lambda fr: np.array([sum(fr["counts"][g][i] for g in sb["groups"]) for i in range(len(sb["bins"]))])
+    rows, ylab = [], []
+    prev = None
+    for fr in frames:
+        cur = tot(fr)
+        rows.append(cur if prev is None else cur - prev)
+        ylab.append("2000 or before" if prev is None else str(fr["year"]))
+        prev = cur
+    z = np.array(rows).T                                   # altitude x launch year
+    keep = [i for i, b in enumerate(sb["bins"]) if 250 <= b < 1300]
+    z = z[keep]
+    alt = [f"{sb['bins'][i]}–{sb['bins'][i] + sb['bin_km']} km" for i in keep]
+    zl = np.where(z > 0, np.log10(np.maximum(z, 1)), np.nan)
+    ticks = [1, 10, 100, 1000]
+    fig = go.Figure(go.Heatmap(z=zl, x=ylab, y=alt, customdata=z, colorscale=T.SEQ_BLUE, zmin=0, zmax=math.log10(max(z.max(), 10)),
+                               xgap=1, ygap=0, hovertemplate="%{y}<br>launched %{x}: %{customdata:,} working satellites<extra></extra>",
+                               colorbar=dict(title=dict(text="satellites", side="right", font=dict(size=10, color=T.INK3)), thickness=10, len=0.8,
+                                             tickvals=[math.log10(t) for t in ticks], ticktext=[_fmt(t) for t in ticks], tickfont=dict(size=10, color=T.INK2))))
+    fig.update_layout(T.layout(margin=dict(l=8, r=8, t=8, b=8), xaxis=dict(tickangle=-45, tickfont=dict(size=10), showgrid=False, type="category",
+                                                                            tickvals=[ylab[0]] + [str(y) for y in range(2005, 2027, 5)]),
+                               yaxis=dict(showgrid=False, tickfont=dict(size=9), dtick=4, title=dict(text="Mean altitude", font=dict(size=10, color=T.INK3)))))
+    return fig
+
+
+def fut_forecast() -> go.Figure:
+    """Observed objects in orbit since 1990 and the forecast to 2041 from the best-scoring method, with its 95% interval.
+    The other methods' forecasts are thin grey lines, so the reader sees why they were not chosen."""
+    from .forecast import run
+    r = run()
+    fu = r["future"]
+    x0, y0 = r["years"][-1], r["y"][-1]
+    fx = [x0] + fu["years"]
+    fig = go.Figure()
+    fig.add_scatter(x=fx + fx[::-1], y=[y0] + fu["high"] + ([y0] + fu["low"])[::-1], fill="toself", fillcolor=_rgba(T.MEASURE, 0.14),
+                    line=dict(width=0), name="95% prediction interval", hoverinfo="skip")
+    for k, v in fu["others"].items():
+        fig.add_scatter(x=fx, y=[y0] + v, mode="lines", line=dict(color="#b5b5b5", width=1, dash="dot"), name=k, showlegend=False,
+                        hovertemplate=f"{k}<br>%{{x}}: %{{y:,.0f}}<extra></extra>")
+    fig.add_scatter(x=r["years"], y=r["y"], mode="lines", line=dict(color=T.HISTORY, width=2), name="Observed (SATCAT)",
+                    hovertemplate="%{x}: %{y:,.0f} in orbit<extra>observed</extra>")
+    fig.add_scatter(x=fx, y=[y0] + fu["mid"], mode="lines", line=dict(color=T.MEASURE, width=2.4), name=f"Forecast: {r['best']}",
+                    hovertemplate="%{x}: %{y:,.0f}<extra>forecast</extra>")
+    s, a = T.year_marker(x0 + 0.5, "forecast →", y=1.0)
+    a.update(xanchor="left", xshift=3)
+    flat = fu["others"]["Simple exponential smoothing"][-1]
+    fig.update_layout(T.layout(showlegend=True, hovermode="closest", margin=dict(l=8, r=64, t=26, b=8),
+                               legend=dict(orientation="h", y=1.08, x=0),
+                               xaxis=dict(range=[1990, 2041.5], dtick=5), yaxis=dict(rangemode="tozero", title=dict(text="Objects in orbit")),
+                               shapes=[s], annotations=[a,
+                                   dict(x=2041, y=fu["mid"][-1], text=f"{_fmt(fu['mid'][-1])}", showarrow=False, xanchor="left", xshift=4, font=dict(size=12, color=T.MEASURE)),
+                                   dict(x=2041, y=flat, text="other methods", showarrow=False, xanchor="left", xshift=4, font=dict(size=10, color=T.INK3))]))
+    return fig
+
+
+def fut_accuracy() -> go.Figure:
+    """How well each method forecast the last ten years one step ahead: RMSE, sorted, best method highlighted."""
+    from .forecast import run
+    r = run()
+    sc = sorted(r["scores"], key=lambda s: -s["rmse"])
+    fig = go.Figure(go.Bar(y=[s["method"] for s in sc], x=[s["rmse"] for s in sc], orientation="h",
+                           marker=dict(color=[T.MEASURE if s["method"] == r["best"] else T.CONTEXT for s in sc], cornerradius=3),
+                           text=[f"{_fmt(s['rmse'])} · MAPE {s['mape']:.1f}%" for s in sc], textposition="outside", cliponaxis=False,
+                           textfont=dict(size=11, color=T.INK), customdata=[[s["mae"]] for s in sc],
+                           hovertemplate="%{y}<br>RMSE %{x:,.0f} objects · MAE %{customdata[0]:,.0f}<extra></extra>"))
+    fig.update_layout(T.layout(bargap=0.3, margin=dict(l=8, r=128, t=4, b=8), xaxis=dict(showgrid=False, showticklabels=False),
+                               yaxis=dict(tickfont=dict(size=11, color=T.INK))))
+    return fig
+
+
 FIGURES = {
     "space_globe": space_globe, "space_composition": space_composition, "space_growth": space_growth,
     "space_shells": space_shells, "space_owners": space_owners,
@@ -960,6 +1236,8 @@ FIGURES = {
     "con_constellations": con_constellations, "crowd_shells": crowd_shells, "end_chain": end_chain, "atm_weather": atm_weather, "pk_roles": pk_roles,
     "red_pca": red_pca, "red_corr": red_corr, "red_chi": red_chi, "red_chi_launch": red_chi_launch, "red_hist": red_hist,
     "red_kmeans": red_kmeans, "red_dendro": red_dendro, "red_parallel": red_parallel,
+    "con_treemap": con_treemap, "con_purpose": con_purpose, "con_regimes": con_regimes, "pk_compare": pk_compare, "crowd_heat": crowd_heat,
+    "fut_forecast": fut_forecast, "fut_accuracy": fut_accuracy, "pk_donut": pk_donut, "pk_overhead_donut": pk_overhead_donut, "fut_backtest": fut_backtest, "atm_al_split": atm_al_split,
 }
 
 

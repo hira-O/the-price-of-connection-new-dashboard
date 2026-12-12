@@ -15,11 +15,10 @@ export default function ConclusionPage({ c }: { c: Conclusion }) {
         <section className="card end-chart">
           <header className="card-h"><div><h4>{c.visual.title}</h4><p>{c.visual.subtitle}</p></div></header>
           <Lazy className="card-b"><Body id={c.visual.id} /></Lazy>
-          <footer className="card-f"><span className="src">Source: {c.visual.source}</span></footer>
-        </section>
-        <section className="card card-text tone-caution end-lim">
-          <h4>What this research cannot show</h4>
-          <ul>{c.limits.map((l) => <li key={l}>{l}</li>)}</ul>
+          <footer className="card-f">
+            <details className="end-lim"><summary>What this research cannot show</summary><ul>{c.limits.map((l) => <li key={l}>{l}</li>)}</ul></details>
+            <span className="src">Source: {c.visual.source}</span>
+          </footer>
         </section>
       </div>
       <footer className="dash-f"><p className="final">{c.message}</p><a className="next" href="#methods">Methods<i aria-hidden>→</i></a></footer>

@@ -49,7 +49,7 @@ function Card({ c }: { c: CardT }) {
       <header className="card-h">
         <div>
           <h4 id={`t-${v.id}`}>{v.title}</h4>
-          <p>{v.subtitle}</p>
+          {v.subtitle && <p>{v.subtitle}</p>}
         </div>
         <div className="card-tools">
           {d && <InfoTip label="Why this chart" text={`${d.category}. Data: ${d.what}. Task: ${d.why}. Encoding: ${d.how}`} />}
