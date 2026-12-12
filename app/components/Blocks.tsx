@@ -76,7 +76,7 @@ function RotateFigure({ id }: { id: string }) {
   );
 }
 
-function Body({ id }: { id: string }) {
+export function Body({ id }: { id: string }) {
   if (id === "space_globe") return <LiveGlobe />;
   if (id === "pk_live") return <PakistanLive />;
   if (id === "pk_table") return <PakistanTable />;

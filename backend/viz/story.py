@@ -262,7 +262,7 @@ def build_story() -> dict:
             {"id": "weather", "title": "First, satellites watch the atmosphere",
              "lede": "Weather forecasting depends on satellites that observe clouds, temperature and moisture.",
              "layout": "wide",
-             "visuals": [V("atm_weather", f"About {wx_gov} government weather satellites, plus commercial constellations", "Weather-observation satellites in the working list, by programme", "CelesTrak GP, programme names", "md")],
+             "visuals": [V("atm_weather", f"About {wx_gov} government weather satellites, plus commercial constellations", "Working weather satellites by programme. Above the dotted line: geostationary (one hemisphere each). Below: polar and other orbits (whole globe)", "CelesTrak GP, programme names", "md")],
              "finding": f"{wx_geo} satellites in geostationary orbit image the weather continuously over fixed regions; polar and low-orbit satellites measure temperature and moisture worldwide. Commercial constellations add radio-occultation soundings: Tianmu-1 in the chart, plus {spire} Spire LEMUR satellites that also track ships and aircraft (not shown).",
              "note": {"kind": "info", "text": "This is satellites observing weather. It is a different question from the effects satellites themselves may have on the atmosphere, which the rest of this chapter looks at."},
              "details": [{"title": "How weather satellites were identified",
@@ -410,23 +410,23 @@ def build_story() -> dict:
              "text": "UN News (2026); TeleGeography (2023) discusses the same claim. Our cable data has routes, not traffic."},
         ],
         "audit": [
-            {"q": "Global satellite connectivity and cables vs satellite internet", "status": "Fully implemented", "where": "Connectivity · Cables, Starlink",
+            {"q": "Global satellite connectivity and cables vs satellite internet", "status": "Fully implemented", "where": "Connectivity · Global",
              "note": "Cable traffic share is a cited figure; our cable data gives routes and landings, not traffic volumes."},
-            {"q": "Satellites passing over Pakistan, position vs coverage", "status": "Fully implemented", "where": "Connectivity · Overhead is not the same as online",
+            {"q": "Satellites passing over Pakistan, position vs coverage", "status": "Fully implemented", "where": "Connectivity · Pakistan (satellites above Pakistan, live map)",
              "note": "Re-validated with SGP4; the page states that overhead does not mean service."},
-            {"q": "Satellite population vs internet use across countries", "status": "Fully implemented", "where": "Connectivity · Internet use follows wealth",
+            {"q": "Satellite population vs internet use across countries", "status": "Fully implemented", "where": "Connectivity · Global (internet use vs satellites)",
              "note": "Income-group check added to address confounding."},
-            {"q": "Pakistan's launches, missions, purposes and capabilities", "status": "Fully implemented", "where": "Connectivity · Pakistan",
+            {"q": "Pakistan's launches, missions, purposes and capabilities", "status": "Fully implemented", "where": "Connectivity · Pakistan (timeline, mission types)",
              "note": "Mission types added. Two 2025–26 satellites are not yet in the public catalogue: requires data validation."},
-            {"q": "Orbital population since 1957: working satellites, rocket bodies, debris", "status": "Fully implemented", "where": "Orbital crowding · Growth, Composition, Shells, Debris",
+            {"q": "Orbital population since 1957: working satellites, rocket bodies, debris", "status": "Fully implemented", "where": "Orbital crowding · Orbit today",
              "note": "Working vs non-working payload split uses two lists two days apart (approximate)."},
             {"q": "Fifteen-year forecasts under launch scenarios", "status": "Fully implemented", "where": "Orbital crowding · Fifteen years ahead",
              "note": "Simple stock and flow model with stated assumptions; collisions and solar cycle not modelled."},
-            {"q": "Orbital capacity and climate change", "status": "Partially implemented", "where": "Atmosphere · Capacity",
+            {"q": "Orbital capacity and climate change", "status": "Partially implemented", "where": "Atmosphere · Weather and climate",
              "note": "Shown as the published MIT result; not modelled with our own data."},
-            {"q": "Aluminium oxide from re-entries", "status": "Fully implemented", "where": "Atmosphere · Aluminium oxide",
+            {"q": "Aluminium oxide from re-entries", "status": "Fully implemented", "where": "Atmosphere · Re-entries",
              "note": "Mass ranges for 'other satellites' are broad assumptions: requires data validation if better masses become available."},
-            {"q": "Satellite weather observation", "status": "Partially implemented", "where": "Atmosphere · Satellites watch the atmosphere",
+            {"q": "Satellite weather observation", "status": "Partially implemented", "where": "Atmosphere · Weather and climate",
              "note": "Weather satellites identified by name in the working list. Launch-day weather vs launch failure (Open-Meteo) is missing: that data was never collected."},
         ],
         "sources": [
@@ -452,6 +452,94 @@ def build_story() -> dict:
             {"lecture": "Animation", "use": "Only where time is the variable, always with play and pause"},
         ],
     }
+
+    # ------------------------------------------------------------------ dashboard pages
+    # Each chapter is shown as two one-screen dashboard pages. A card is one chart with its finding underneath;
+    # the section's caution note and expandable details open from the card's "Details" button.
+    def cards_from(ch: dict) -> dict:
+        out = {}
+        for sec in ch["sections"]:
+            for i, v in enumerate(sec["visuals"]):
+                c = {"kind": "chart", "visual": v}
+                if i == 0:
+                    c["finding"] = sec.get("finding")
+                    c["note"] = sec.get("note")
+                    det = list(sec.get("details", []))
+                    for x in sec.get("extra", []):
+                        det.insert(0, {"title": f"Compare with peers: {x['title']}", "figure": x})
+                    if sec.get("table"):
+                        det.append({"title": "Table: Pakistan's working satellites", "table": sec["table"]})
+                    c["details"] = det + [{"title": f"Also: {x['title']}", "figure": x} for x in sec["visuals"][1:]
+                                          if x["id"] in ("con_landing",)]
+                out[v["id"]] = c
+        return out
+
+    def text_card(title: str, body: list[str], kind: str = "info") -> dict:
+        return {"kind": "text", "title": title, "body": body, "tone": kind}
+
+    def card(cs: dict, vid: str, area: str, **kw) -> dict:
+        return {**cs[vid], "area": area, **kw}
+
+    c1, c2, c3 = cards_from(connectivity), cards_from(crowding), cards_from(atmosphere)
+    pk_stats = [
+        {"value": str(pk_active), "label": "working Pakistani satellites", "def": "Pakistani satellites in CelesTrak's active list (7 Dec 2026).", "tone": "pakistan"},
+        {"value": str(len(recent)), "label": "launched since January 2025", "def": "Two of them are not yet identified in the public catalogue.", "tone": "pakistan"},
+        {"value": f"≈ {pk_avg:.0f}", "label": "satellites above Pakistan at any moment", "def": "Ground point inside the border, average over 24 hours. Geometry only, not service."},
+    ]
+    connectivity["pages"] = [
+        {"id": "connectivity", "tab": "Global", "title": "Cables carry the traffic; one operator runs most satellites", "stats": connectivity["stats"],
+         "grid": ["traf traf star", "map map star", "map map scat"], "rows": "118px 1fr 1.25fr",
+         "cards": [card(c1, "con_traffic", "traf", finding=None, details=[]), card(c1, "con_map", "map", finding=c1["con_traffic"]["finding"], details=[]), card(c1, "con_constellations", "star"), card(c1, "con_scatter", "scat")],
+         "takeaway": "Satellites fill the gaps cables leave; internet use tracks national wealth more than satellite launches.",
+         "next": {"id": "pakistan", "label": "Pakistan"}},
+        {"id": "pakistan", "tab": "Pakistan", "title": "Pakistan: a small fleet growing fast, under a busy sky", "stats": pk_stats,
+         "grid": ["time roles live", "time hourly live"], "rows": "1fr 1fr",
+         "cards": [card(c1, "pk_timeline", "time"), card(c1, "pk_roles", "roles"), card(c1, "pk_hourly", "hourly", details=[], note=None),
+                   card(c1, "pk_live", "live")],
+         "takeaway": connectivity["takeaway"], "next": {"id": "crowding", "label": "Chapter 2: Orbital crowding"}},
+    ]
+    # pk_hourly and pk_live share one section: keep the caution on the live map card
+    crowding["pages"] = [
+        {"id": "crowding", "tab": "Orbit today", "title": "Orbit filled fast after 2019, and one shell holds most of it", "stats": crowding["stats"],
+         "grid": ["growth shells", "comp events"], "rows": "1.15fr 1fr",
+         "cards": [card(c2, "space_growth", "growth"), card(c2, "crowd_shells", "shells"), card(c2, "space_composition", "comp"), card(c2, "fut_events", "events")],
+         "takeaway": "Working satellites are a minority of what is up there; old breakups still dominate the higher shells.",
+         "next": {"id": "future", "label": "Fifteen years ahead"}},
+        {"id": "future", "tab": "Fifteen years ahead", "title": "Three launch scenarios to 2041", "stats": [
+            {"value": _n(sc["slow"]["mid"][-1]), "label": "objects in 2041 at the slow pace", "def": f"Launches fall back to the 2015–19 average ({_n(sa['added_per_year_slow'])} a year). Range {_n(sc['slow']['low'][-1])}–{_n(sc['slow']['high'][-1])}."},
+            {"value": _n(sc["current"]["mid"][-1]), "label": "at the current pace", "def": f"Launches stay at the 2023–25 average ({_n(sa['added_per_year_current'])} a year). Range {_n(sc['current']['low'][-1])}–{_n(sc['current']['high'][-1])}."},
+            {"value": _n(sc["fast"]["mid"][-1]), "label": "if launches grow 10% a year", "def": f"Illustrative assumption. Range {_n(sc['fast']['low'][-1])}–{_n(sc['fast']['high'][-1])}."}],
+         "grid": ["scen scen flows", "scen scen assum"], "rows": "1fr 1fr",
+         "cards": [card(c2, "fut_scenarios", "scen", note=None), card(c2, "fut_flows", "flows", finding=None, note=None, details=[]),
+                   text_card("Assumptions, not predictions", crowding["sections"][-1]["details"][0]["body"] + [crowding["sections"][-1]["note"]["text"]], "caution") | {"area": "assum"}],
+         "takeaway": crowding["takeaway"], "next": {"id": "atmosphere", "label": "Chapter 3: Atmosphere"}},
+    ]
+    al_body = atmosphere["sections"][3]["details"][0]["body"]
+    cap_sec = atmosphere["sections"][4]
+    wx_sec = atmosphere["sections"][0]
+    atmosphere["pages"] = [
+        {"id": "atmosphere", "tab": "Re-entries", "title": "Record satellite re-entries, and the aluminium oxide they may leave", "stats": atmosphere["stats"],
+         "grid": ["re re sl", "al al how"], "rows": "1.2fr 1fr",
+         "cards": [card(c3, "atm_reentries", "re"), card(c3, "atm_starlink_share", "sl"), card(c3, "atm_al2o3", "al", note=None),
+                   text_card("Model estimate, not a measurement", [al_body[0], al_body[1], al_body[3]], "caution") | {"area": "how"}],
+         "takeaway": "Re-entries are counted; the aluminium oxide is estimated, with a wide range and uncertain effects.",
+         "next": {"id": "climate", "label": "Weather and climate"}},
+        {"id": "climate", "tab": "Weather and climate", "title": "Satellites watch the weather, and a warming climate may limit them", "stats": [
+            {"value": str(wx_gov), "label": "government weather satellites", "def": "Matched by programme name in the working list (GOES, Meteosat, Himawari, Fengyun, MetOp, NOAA/JPSS, Meteor-M and others)."},
+            {"value": "0", "label": "of them Pakistani", "def": "None of Pakistan's seven working satellites is a dedicated weather satellite.", "tone": "pakistan"},
+            {"value": f"{cap['low']}–{cap['high']}%", "label": "less orbital capacity by 2100 (high emissions)", "def": "Published projection (Parker and Linares 2025, MIT), 200–1,000 km, relative to a year-2000 atmosphere."}],
+         "grid": ["wx cap", "wx why"], "rows": "1fr 1fr",
+         "cards": [card(c3, "atm_weather", "wx", note=None), card(c3, "fut_capacity", "cap", note=None),
+                   text_card("Two different questions", [wx_sec["note"]["text"], cap_sec["details"][0]["body"][1], cap_sec["details"][0]["body"][2], cap_sec["note"]["text"]], "info") | {"area": "why"}],
+         "takeaway": atmosphere["takeaway"], "next": {"id": "conclusion", "label": "Conclusion"}},
+    ]
+    # the over-Pakistan caution and details belong with the live map card on the Pakistan page
+    pk_live_card = connectivity["pages"][1]["cards"][3]
+    pk_live_card.update(note=connectivity["sections"][4]["note"], details=connectivity["sections"][4]["details"] + [{"title": "Table: Pakistan's working satellites", "table": "pk_table"}])
+    connectivity["pages"][1]["cards"][2].update(finding=connectivity["sections"][4]["finding"])
+    for pg in connectivity["pages"] + crowding["pages"] + atmosphere["pages"]:
+        for cd in pg["cards"]:
+            cd.setdefault("details", [])
 
     return {"title": "The Price of Connection", "team": "OrbitX · Malaika Salam, Hira Naseer, Malaika Noor",
             "course": "Data Visualization · BSDS-F-24-A · Air University Islamabad", "as_of": d["as_of"],

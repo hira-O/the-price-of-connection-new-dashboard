@@ -1,26 +1,28 @@
 "use client";
 import type { Conclusion } from "@/lib/types";
-import { Figure } from "./Blocks";
+import { Body, Lazy } from "./Blocks";
 
 export default function ConclusionPage({ c }: { c: Conclusion }) {
   return (
-    <article className="chapter conclusion">
-      <header className="ch-h">
-        <p className="kicker">Conclusion</p>
-        <h2>{c.title}</h2>
+    <article className="dash">
+      <header className="dash-h">
+        <div className="dash-t"><p className="kicker">Conclusion</p><h2>{c.title}</h2><p className="dash-q">{c.message}</p></div>
       </header>
-      <ol className="end-findings">
+      <div className="dash-grid end-grid">
         {c.findings.map((f) => (
-          <li key={f.n}><span className="ch-n">{String(f.n).padStart(2, "0")} · {f.title}</span><b>{f.value}</b><p>{f.text}</p></li>
+          <section key={f.n} className="card end-f"><span className="ch-n">{String(f.n).padStart(2, "0")} · {f.title}</span><b>{f.value}</b><p>{f.text}</p></section>
         ))}
-      </ol>
-      <section className="sec sec-wide"><div className="figs figs-wide"><Figure v={c.visual} /></div></section>
-      <section className="sec limits" aria-labelledby="h-limits">
-        <header className="sec-h"><h3 id="h-limits">What this research cannot show</h3></header>
-        <ul>{c.limits.map((l) => <li key={l}>{l}</li>)}</ul>
-      </section>
-      <blockquote className="final">{c.message}</blockquote>
-      <footer className="ch-end"><a className="next" href="#methods">How the evidence was produced: Methods<i aria-hidden>→</i></a></footer>
+        <section className="card end-chart">
+          <header className="card-h"><div><h4>{c.visual.title}</h4><p>{c.visual.subtitle}</p></div></header>
+          <Lazy className="card-b"><Body id={c.visual.id} /></Lazy>
+          <footer className="card-f"><span className="src">Source: {c.visual.source}</span></footer>
+        </section>
+        <section className="card card-text tone-caution end-lim">
+          <h4>What this research cannot show</h4>
+          <ul>{c.limits.map((l) => <li key={l}>{l}</li>)}</ul>
+        </section>
+      </div>
+      <footer className="dash-f"><p className="final">{c.message}</p><a className="next" href="#methods">Methods<i aria-hidden>→</i></a></footer>
     </article>
   );
 }

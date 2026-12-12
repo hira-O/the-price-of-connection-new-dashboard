@@ -3,15 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { getJSON } from "@/lib/api";
 import { FilterProvider } from "@/lib/filters";
 import type { Story } from "@/lib/types";
-import ChapterPage from "./ChapterPage";
+import DashPage from "./DashPage";
 import ConclusionPage from "./ConclusionPage";
 import MethodsPage from "./MethodsPage";
 import Overview from "./Overview";
 
 // Links to the old pages keep working: each old page now lives inside a chapter.
 const ALIAS: Record<string, string> = {
-  home: "overview", space: "crowding", pakistan: "connectivity/pakistan", connected: "connectivity",
-  future: "crowding/future", reduction: "methods",
+  home: "overview", space: "crowding", connected: "connectivity", reduction: "methods",
 };
 
 function readHash(): { page: string; sec?: string } {
@@ -46,7 +45,7 @@ export default function Dashboard() {
     return () => clearTimeout(t);
   }, [route, story]);
 
-  const ids = story ? ["overview", ...story.chapters.map((c) => c.id), "conclusion", "methods"] : [];
+  const ids = story ? ["overview", ...story.chapters.flatMap((c) => c.pages.map((p) => p.id)), "conclusion", "methods"] : [];
   const go = useCallback((id: string) => { window.location.hash = id; }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -62,13 +61,8 @@ export default function Dashboard() {
   if (err) return <div className="boot err">Could not load the story data: {err}. Run <code>python -m backend.export_static</code>.</div>;
   if (!story) return <div className="boot">Loading</div>;
 
-  const chapter = story.chapters.find((c) => c.id === route.page);
-  const tabs = [
-    { id: "overview", label: "Overview" },
-    ...story.chapters.map((c) => ({ id: c.id, label: c.tab, n: c.n })),
-    { id: "conclusion", label: "Conclusion" },
-    { id: "methods", label: "Methods" },
-  ];
+  const chapter = story.chapters.find((c) => c.pages.some((p) => p.id === route.page));
+  const dpage = chapter?.pages.find((p) => p.id === route.page);
   const known = ids.includes(route.page);
 
   return (
@@ -80,17 +74,21 @@ export default function Dashboard() {
             <b>{story.title}</b>
           </a>
           <button className="menu-b" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? "Close" : "Chapters"}</button>
-          <nav id="nav" className={`nav${menu ? " open" : ""}`} aria-label="Chapters">
-            {tabs.map((t) => (
-              <a key={t.id} href={`#${t.id}`} aria-current={t.id === route.page ? "page" : undefined}>
-                {"n" in t && <span>{t.n}</span>}{t.label}
-              </a>
+          <nav id="nav" className={`nav${menu ? " open" : ""}`} aria-label="Pages">
+            <a href="#overview" aria-current={route.page === "overview" ? "page" : undefined}>Overview</a>
+            {story.chapters.map((c) => (
+              <div key={c.id} className={`nav-g${chapter?.id === c.id ? " on" : ""}`}>
+                <span className="nav-c"><i>{c.n}</i>{c.tab}</span>
+                {c.pages.map((p) => <a key={p.id} href={`#${p.id}`} aria-current={p.id === route.page ? "page" : undefined}>{p.tab}</a>)}
+              </div>
             ))}
+            <a href="#conclusion" aria-current={route.page === "conclusion" ? "page" : undefined}>Conclusion</a>
+            <a href="#methods" aria-current={route.page === "methods" ? "page" : undefined}>Methods</a>
           </nav>
         </header>
         <main className="main">
           {route.page === "overview" || !known ? <Overview story={story} />
-            : chapter ? <ChapterPage key={chapter.id} c={chapter} />
+            : chapter && dpage ? <DashPage key={dpage.id} ch={chapter} p={dpage} />
               : route.page === "conclusion" ? <ConclusionPage c={story.conclusion} />
                 : <MethodsPage m={story.methods} />}
         </main>

@@ -9,7 +9,7 @@ export type Section = {
 };
 export type Chapter = {
   id: string; n: number; tab: string; title: string; question: string; filters?: boolean; stats: Stat[]; sections: Section[];
-  takeaway: string; next: { id: string; label: string };
+  takeaway: string; next: { id: string; label: string }; pages: DashPageT[];
 };
 export type Overview = {
   kicker: string; question: string; lede: string; stats: Stat[];
@@ -45,3 +45,11 @@ export type PkSat = {
 };
 export type QualityCheck = { area: string; check: string; status: "pass" | "fixed" | "warn"; found: string; action: string };
 export type Quality = { as_of: string; summary: Record<string, number>; checks: QualityCheck[]; rules: string[] };
+export type CardT = {
+  kind: "chart" | "text"; area: string; visual?: Visual; finding?: string | null; note?: Note | null;
+  details: (Detail & { table?: string })[]; title?: string; body?: string[]; tone?: "info" | "caution";
+};
+export type DashPageT = {
+  id: string; tab: string; title: string; stats: Stat[]; grid: string[]; rows: string; cards: CardT[];
+  takeaway: string; next: { id: string; label: string };
+};

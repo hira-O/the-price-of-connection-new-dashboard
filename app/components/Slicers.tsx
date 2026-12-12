@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { GROUPS, TYPES, YEAR_MAX, YEAR_MIN, useFilters } from "@/lib/filters";
 
 const SWATCH: Record<string, string> = {
-  Payload: "#4c9bff", "Rocket body": "#ff8a4c", Debris: "#2fd0a7", Unknown: "#8b95a5",
-  Starlink: "#4c9bff", OneWeb: "#ff8a4c", Kuiper: "#2fd0a7", "China mega": "#f3c14b", Other: "#8b95a5",
+  Payload: "#257de0", "Rocket body": "#f47230", Debris: "#00b894", Unknown: "#a3a3a3",
+  Starlink: "#257de0", OneWeb: "#f47230", Kuiper: "#00b894", "China mega": "#f2a600", Other: "#a3a3a3",
 };
 
 function Dropdown({ label, kind, items, disabled }: { label: string; kind: "types" | "groups"; items: readonly string[]; disabled: boolean }) {

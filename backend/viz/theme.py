@@ -9,8 +9,8 @@ Encoding rules used by every figure (Cleveland & McGill, Munzner):
   5. Focus and context: the series the finding is about keeps its colour, everything else turns CONTEXT grey.
   6. Pakistan is always the same green, and nothing else is ever green.
 
-The palette sits on a dark surface (#0b111c); every identity colour clears 3:1 contrast against it,
-and every chart that uses them carries a legend and direct labels or hover text.
+Orange, aqua and yellow fall below 3:1 contrast on white, so every chart that uses them carries a legend and direct
+labels or hover text.
 """
 from __future__ import annotations
 
@@ -18,42 +18,42 @@ import copy
 
 FONT = "Inter, 'Segoe UI', system-ui, -apple-system, sans-serif"
 
-# Dark "deep space" surface. Text and lines are light; colours were re-checked for contrast on #0b111c.
-INK = "#e6ebf2"        # titles, values
-INK2 = "#a3aebd"       # axis labels, legends
-INK3 = "#75808f"       # notes
-GRID = "rgba(255,255,255,0.06)"   # hairline grid
-AXIS = "#3a4557"       # baseline
-SURFACE = "#0b111c"    # chart surface (cards are transparent over it)
-CONTEXT = "#4b5667"    # everything that is not the focus
-HISTORY = "#e6ebf2"    # observed history in forecasts
-HALO = "#0b111c"       # outline around marks so they separate from each other
-LABEL_BG = "rgba(11,17,28,.86)"   # behind annotation text
+# Light dashboard surface (white cards on a pale canvas).
+INK = "#191919"        # titles, values
+INK2 = "#5c5c5c"       # axis labels, legends
+INK3 = "#8a8a8a"       # notes
+GRID = "#ececec"       # hairline grid
+AXIS = "#c2c2c2"       # baseline
+SURFACE = "#ffffff"    # visual card
+CONTEXT = "#c9ced6"    # everything that is not the focus
+HISTORY = "#191919"    # observed history in forecasts
+HALO = "#ffffff"       # outline around marks so they separate from each other
+LABEL_BG = "rgba(255,255,255,.88)"   # behind annotation text
 
 # identity: object types (fixed order)
 TYPES = ["Payload", "Rocket body", "Debris", "Unknown"]
-TYPE_COLORS = {"Payload": "#4c9bff", "Rocket body": "#ff8a4c", "Debris": "#2fd0a7", "Unknown": "#8b95a5"}
+TYPE_COLORS = {"Payload": "#257de0", "Rocket body": "#f47230", "Debris": "#00b894", "Unknown": "#a3a3a3"}
 
 # identity: constellation groups (fixed order, same slots as types so blue always leads)
 GROUPS = ["Starlink", "OneWeb", "Kuiper", "China mega", "Other"]
-GROUP_COLORS = {"Starlink": "#4c9bff", "OneWeb": "#ff8a4c", "Kuiper": "#2fd0a7", "China mega": "#f3c14b", "Other": "#8b95a5"}
+GROUP_COLORS = {"Starlink": "#257de0", "OneWeb": "#f47230", "Kuiper": "#00b894", "China mega": "#f2a600", "Other": "#a3a3a3"}
 
-PAKISTAN = "#3ccf7e"
+PAKISTAN = "#0b7a3b"
 
 # launch scenarios: slow / current / fast
-SCENARIO_COLORS = {"slow": "#2fd0a7", "current": "#4c9bff", "fast": "#ff8a4c"}
+SCENARIO_COLORS = {"slow": "#00b894", "current": "#257de0", "fast": "#f47230"}
 
 # single-series measures
-MEASURE = "#4c9bff"
-WARM = "#ff8a4c"       # atmospheric burden (alumina) is the one warm single series
+MEASURE = "#257de0"
+WARM = "#f47230"       # atmospheric burden (alumina) is the one warm single series
 
-# sequential blue, dark to light on a dark surface (magnitude: more = brighter)
-SEQ_BLUE = [[0.0, "#14263f"], [0.25, "#1d4677"], [0.5, "#2c6fbd"], [0.75, "#5a9ff0"], [1.0, "#b8d8ff"]]
-# ordinal blue for income groups
+# sequential blue, light to dark (magnitude)
+SEQ_BLUE = [[0.0, "#cce3fd"], [0.25, "#84b9f3"], [0.5, "#338ced"], [0.75, "#1b64be"], [1.0, "#0e3d7e"]]
+# ordinal blue for income groups (lightest step still clears 2:1 on white)
 INCOME_ORDER = ["Low income", "Lower middle income", "Upper middle income", "High income"]
-INCOME_COLORS = {"Low income": "#2a5a94", "Lower middle income": "#3f7fcf", "Upper middle income": "#74abf2", "High income": "#bcd9ff"}
-# diverging blue / slate / orange (residuals, correlations). Not red: Lecture 2a reserves red for errors and alerts.
-DIVERGING = [[0.0, "#3f86e0"], [0.5, "#1a2333"], [1.0, "#ef7a3a"]]
+INCOME_COLORS = {"Low income": "#84b9f3", "Lower middle income": "#519ced", "Upper middle income": "#2370cd", "High income": "#0f4a96"}
+# diverging blue / grey / orange (residuals, correlations). Not red: Lecture 2a reserves red for errors and alerts.
+DIVERGING = [[0.0, "#1b64be"], [0.5, "#efefef"], [1.0, "#c4561a"]]
 
 AXIS_STYLE = dict(gridcolor=GRID, zerolinecolor=AXIS, linecolor=AXIS, showline=False, ticks="",
                   tickfont=dict(size=11, color=INK2), title=dict(font=dict(size=11, color=INK3), standoff=6),
@@ -71,7 +71,7 @@ def layout(**overrides) -> dict:
         showlegend=False,
         legend=dict(orientation="h", x=0, y=1.0, xanchor="left", yanchor="bottom", font=dict(size=11, color=INK2),
                     bgcolor="rgba(0,0,0,0)", itemsizing="constant", traceorder="normal"),
-        hoverlabel=dict(bgcolor="#121a28", bordercolor="#2c3748", font=dict(family=FONT, size=12, color=INK)),
+        hoverlabel=dict(bgcolor="#ffffff", bordercolor="#d0d0d0", font=dict(family=FONT, size=12, color=INK)),
         hovermode="closest",
         separators=".,",
     )
@@ -92,7 +92,7 @@ def play_controls(labels: list, prefix: str, frame_ms: int = 120) -> dict:
     """Play/pause buttons and a year slider, placed under the plot so they never cover data."""
     buttons = dict(
         type="buttons", showactive=False, x=0, y=-0.12, xanchor="left", yanchor="top", direction="left",
-        pad=dict(t=4, r=6), bgcolor="#141c2a", bordercolor="#2c3748", font=dict(size=11, color=INK),
+        pad=dict(t=4, r=6), bgcolor="#ffffff", bordercolor="#d0d0d0", font=dict(size=11, color=INK),
         buttons=[
             dict(label="▶ Play", method="animate",
                  args=[None, dict(frame=dict(duration=frame_ms, redraw=True), transition=dict(duration=0), fromcurrent=True, mode="immediate")]),
@@ -102,7 +102,7 @@ def play_controls(labels: list, prefix: str, frame_ms: int = 120) -> dict:
     )
     slider = dict(
         active=len(labels) - 1, x=0.2, len=0.8, y=-0.12, yanchor="top", pad=dict(t=8, b=0),
-        bgcolor="#1c2535", activebgcolor=MEASURE, bordercolor="#2c3748", tickcolor="rgba(0,0,0,0)", ticklen=0, minorticklen=0,
+        bgcolor="#e7e7e7", activebgcolor=MEASURE, bordercolor="#d0d0d0", tickcolor="rgba(0,0,0,0)", ticklen=0, minorticklen=0,
         # step labels hidden (dozens of years would collide); the current value names the frame instead
         font=dict(size=1, color="rgba(0,0,0,0)"),
         currentvalue=dict(prefix=prefix, font=dict(size=12, color=INK), xanchor="right", offset=8),
